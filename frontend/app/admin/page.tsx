@@ -15,6 +15,7 @@ const emptyStats: DashboardStats = {
   dailyUserActivity: [], pendingVideoCandidates: 0, todayCorrectAnswers: 0,
   todayWrongAnswers: 0, todayTotalAnswers: 0, totalXpEarned: 0,
   topSearchedWords: [], hardestQuestions: [],
+  publishedClipCount: 0, pendingClipCount: 0, openReportCount: 0, newReportsLast24Hours: 0, topSavedClips: [],
 };
 
 const number = new Intl.NumberFormat("tr-TR");
@@ -54,11 +55,14 @@ export default async function AdminDashboardPage() {
     </div>
     {!apiStats && <div className="preview-banner warning"><span>ⓘ</span><div><b>Dashboard verileri alınamadı.</b><small>API bağlantısını kontrol et. Ekrandaki değerler sıfırdır; örnek veri değildir.</small></div></div>}
 
+    {stats.openReportCount > 0 && <Link className="report-alert" href="/admin/tickets"><span aria-hidden="true">⚑</span><div><b>{stats.newReportsLast24Hours > 0 ? `Son 24 saatte ${number.format(stats.newReportsLast24Hours)} yeni şikayet geldi` : "İncelenmeyi bekleyen şikayetler var"}</b><small>Toplam {number.format(stats.openReportCount)} açık şikayet · Ticket sayfasında incele</small></div><i>→</i></Link>}
+
     <section className="stat-grid" aria-label="Platform istatistikleri">
       <article className="stat-card"><div className="stat-card-top"><span>Toplam kelime</span><i className="stat-icon green">Aa</i></div><strong>{number.format(stats.totalWords)}</strong><small>Tüm kelime kütüphanesi</small></article>
       <article className="stat-card"><div className="stat-card-top"><span>Toplam kullanıcı</span><i className="stat-icon lavender">♧</i></div><strong>{number.format(stats.totalUsers)}</strong><small>Tüm zamanlar</small></article>
       <article className="stat-card"><div className="stat-card-top"><span>Aktif kullanıcı</span><i className="stat-icon blue">↗</i></div><strong>{number.format(stats.activeUsersLast30Days)}</strong><small>Son 30 günde giriş yapan</small></article>
       <article className="stat-card"><div className="stat-card-top"><span>Toplam video</span><i className="stat-icon peach">▷</i></div><strong>{number.format(stats.totalVideos)}</strong><small>Video kütüphanesi</small></article>
+      <article className="stat-card"><div className="stat-card-top"><span>Klip sayısı</span><i className="stat-icon green">✂</i></div><strong>{number.format(stats.publishedClipCount)}</strong><small>Yayında olan klipler</small></article>
     </section>
 
     <section className="dashboard-grid">
@@ -87,11 +91,22 @@ export default async function AdminDashboardPage() {
       <article className="panel popular-panel"><div className="panel-heading"><div><span className="panel-kicker">ÜYE KELİME DEFTERLERİ</span><h2>En çok kaydedilen kelimeler</h2></div><Link className="panel-link" href="/admin/words">Tüm kelimeler <span>→</span></Link></div>
         {stats.topSearchedWords.length === 0 ? <p className="pending-review-empty">Henüz kaydetme verisi yok.</p> : <div className="popular-list">{stats.topSearchedWords.slice(0, 5).map((word, index) => <div className="popular-row" key={word.text}><span className="popular-rank">{String(index + 1).padStart(2, "0")}</span><span className={`word-initial hue-${index % 4}`}>{word.text.slice(0, 1)}</span><div className="popular-word"><b>{word.text}</b><small>Kaydedilme sayısı</small></div><div className="popular-progress"><i style={{ width: `${Math.round((word.saveCount / Math.max(...stats.topSearchedWords.map((item) => item.saveCount), 1)) * 100)}%` }}/></div><span className="popular-count">{number.format(word.saveCount)}</span></div>)}</div>}
       </article>
-      <article className="panel queue-panel"><div className="panel-heading"><div><span className="panel-kicker">YÖNETİCİ ONAYI</span><h2>Onay bekleyen içerikler</h2></div><span className="queue-count">{(pendingContent?.words.length ?? stats.pendingWordCount) + (pendingContent?.videoCandidates.length ?? stats.pendingVideoCandidates)}</span></div>
-        <div className="pending-review-grid"><div><b>{pendingContent?.words.length ?? stats.pendingWordCount}</b><span>kelime</span></div><div><b>{pendingContent?.videoCandidates.length ?? stats.pendingVideoCandidates}</b><span>video adayı</span></div></div>
+      <article className="panel queue-panel"><div className="panel-heading"><div><span className="panel-kicker">YÖNETİCİ ONAYI</span><h2>Onay bekleyen içerikler</h2></div><span className="queue-count">{(pendingContent?.words.length ?? stats.pendingWordCount) + (pendingContent?.videoCandidates.length ?? stats.pendingVideoCandidates) + stats.pendingClipCount}</span></div>
+        <div className="pending-review-grid"><div><b>{pendingContent?.words.length ?? stats.pendingWordCount}</b><span>kelime</span></div><div><b>{pendingContent?.videoCandidates.length ?? stats.pendingVideoCandidates}</b><span>video adayı</span></div><div><b>{stats.pendingClipCount}</b><span>klip</span></div></div>
         {!pendingContent && <p className="pending-review-empty">Onay kuyruğu API’den alınamadı.</p>}
-        {pendingContent && pendingContent.words.length + pendingContent.videoCandidates.length === 0 && <p className="pending-review-empty">Bekleyen içerik yok.</p>}
-        <Link className="queue-action" href="/admin/videos">Onay kuyruğunu aç <span>↗</span></Link>
+        {pendingContent && pendingContent.words.length + pendingContent.videoCandidates.length + stats.pendingClipCount === 0 && <p className="pending-review-empty">Bekleyen içerik yok.</p>}
+        <div className="queue-actions"><Link className="queue-action" href="/admin/videos">Onay kuyruğunu aç <span>↗</span></Link>{stats.pendingClipCount > 0 && <Link className="queue-action" href="/admin/clips">Onay bekleyen klipler <span>↗</span></Link>}</div>
+      </article>
+    </section>
+
+    <section className="dashboard-grid lower-grid">
+      <article className="panel popular-panel"><div className="panel-heading"><div><span className="panel-kicker">ÜYE KLİP DEFTERLERİ</span><h2>En çok kaydedilen klipler</h2></div><Link className="panel-link" href="/admin/clips">Tüm klipler <span>→</span></Link></div>
+        {stats.topSavedClips.length === 0 ? <p className="pending-review-empty">Henüz kaydedilen klip yok.</p> : <div className="popular-list">{stats.topSavedClips.map((clip, index) => <div className="popular-row" key={clip.clipId}><span className="popular-rank">{String(index + 1).padStart(2, "0")}</span><span className={`word-initial hue-${index % 4}`}>✂</span><div className="popular-word"><b className="popular-clip-text">“{clip.text}”</b><small>{clip.sourceTitle || `youtu.be/${clip.youtubeId}`}</small></div><div className="popular-progress"><i style={{ width: `${Math.round((clip.saveCount / Math.max(...stats.topSavedClips.map((item) => item.saveCount), 1)) * 100)}%` }}/></div><span className="popular-count">{number.format(clip.saveCount)}</span></div>)}</div>}
+      </article>
+      <article className="panel queue-panel"><div className="panel-heading"><div><span className="panel-kicker">GERİ BİLDİRİM</span><h2>Şikayetler</h2></div><span className="queue-count">{number.format(stats.openReportCount)}</span></div>
+        <div className="pending-review-grid"><div><b>{number.format(stats.openReportCount)}</b><span>açık şikayet</span></div><div><b>{number.format(stats.newReportsLast24Hours)}</b><span>son 24 saatte yeni</span></div></div>
+        {stats.openReportCount === 0 && <p className="pending-review-empty">Bekleyen şikayet yok.</p>}
+        <Link className="queue-action" href="/admin/tickets">Ticket sayfasını aç <span>↗</span></Link>
       </article>
     </section>
   </div>;

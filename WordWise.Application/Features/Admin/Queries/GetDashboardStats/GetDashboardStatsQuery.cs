@@ -112,6 +112,39 @@ namespace WordWise.Application.Features.Admin.Queries.GetDashboardStats
                 .Take(5)
                 .ToListAsync(cancellationToken);
 
+            var publishedClipCount = await _context.VideoClips
+                .CountAsync(x => x.IsPublished && !x.IsRejected, cancellationToken);
+            var pendingClipCount = await _context.VideoClips
+                .CountAsync(x => !x.IsPublished && !x.IsRejected, cancellationToken);
+
+            var openReportCount = await _context.ClipReports
+                .CountAsync(x => x.Status == "Open", cancellationToken);
+            var newReportsLast24Hours = await _context.ClipReports
+                .CountAsync(x => x.Status == "Open" && x.CreatedAt >= last24Hours, cancellationToken);
+
+            var savedGroups = await _context.UserClips
+                .Where(x => !x.Clip.IsRejected)
+                .GroupBy(x => x.ClipId)
+                .Select(g => new { ClipId = g.Key, Count = g.Count() })
+                .OrderByDescending(x => x.Count)
+                .Take(5)
+                .ToListAsync(cancellationToken);
+            var savedClipIds = savedGroups.Select(x => x.ClipId).ToList();
+            var savedClips = await _context.VideoClips
+                .Where(x => savedClipIds.Contains(x.Id))
+                .ToDictionaryAsync(x => x.Id, cancellationToken);
+            var topSavedClips = savedGroups
+                .Where(x => savedClips.ContainsKey(x.ClipId))
+                .Select(x => new PopularClipDto
+                {
+                    ClipId = x.ClipId,
+                    YoutubeId = savedClips[x.ClipId].YoutubeId,
+                    Text = savedClips[x.ClipId].Text,
+                    SourceTitle = savedClips[x.ClipId].SourceTitle,
+                    SaveCount = x.Count,
+                })
+                .ToList();
+
             var totalXpEarned = await _context.UserXpHistories
                 .Where(x => x.XpChange > 0)
                 .SumAsync(x => x.XpChange, cancellationToken);
@@ -139,6 +172,11 @@ namespace WordWise.Application.Features.Admin.Queries.GetDashboardStats
                 TopSearchedWords = topSearchedWords,
                 HardestQuestions = hardestQuestions,
                 TotalXpEarned = totalXpEarned,
+                PublishedClipCount = publishedClipCount,
+                PendingClipCount = pendingClipCount,
+                OpenReportCount = openReportCount,
+                NewReportsLast24Hours = newReportsLast24Hours,
+                TopSavedClips = topSavedClips,
             };
         }
     }

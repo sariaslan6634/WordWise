@@ -206,3 +206,8 @@ The 480p QC change, dark theme, volume/replay UI, Wiktionary importer and pronun
 - Kullanıcı bildirimleri: `GET api/Notifications`, `POST api/Notifications/read-all`; `notification-bell.tsx` kelime-silinme uyarılarıyla birlikte gösterir.
 - Aynı kullanıcı kapanmış videoyu tekrar bildirirse ticket yeniden açılır.
 - MİGRATION GEREKİR: `UserNotifications` tablosu + `ClipReports.Resolution`, `ClipReports.ResolvedAt`.
+
+## Admin genel bakış: klip istatistikleri
+- `DashboardStatsDto`: `PublishedClipCount` (yayında, reddedilmemiş), `PendingClipCount` (yayında değil + reddedilmemiş), `OpenReportCount`, `NewReportsLast24Hours`, `TopSavedClips` (en çok kaydedilen 5 klip, reddedilenler hariç).
+- `/admin`: "Klip sayısı" kartı, "Onay bekleyen içerikler"de klip sayısı + "Onay bekleyen klipler" linki, "En çok kaydedilen klipler" paneli, "Şikayetler" paneli, açık şikayet varsa üstte kırmızı uyarı şeridi (→ /admin/tickets). "En çok kaydedilen kelimeler" paneli zaten vardı.
+- Migration gerekmez.

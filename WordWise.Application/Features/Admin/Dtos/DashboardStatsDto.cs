@@ -34,6 +34,27 @@ namespace WordWise.Application.Features.Admin.Dtos
         public List<HardQuizDto> HardestQuestions { get; set; } = new();
 
         public int TotalXpEarned { get; set; }
+
+        /// <summary>Öğrencilere şu an gösterilen (yayında) klip sayısı.</summary>
+        public int PublishedClipCount { get; set; }
+
+        /// <summary>Admin onayı bekleyen klip sayısı.</summary>
+        public int PendingClipCount { get; set; }
+
+        /// <summary>Açık (henüz sonuçlanmamış) şikayet sayısı ve son 24 saatte gelen yeni şikayetler.</summary>
+        public int OpenReportCount { get; set; }
+        public int NewReportsLast24Hours { get; set; }
+
+        public List<PopularClipDto> TopSavedClips { get; set; } = new();
+    }
+
+    public class PopularClipDto
+    {
+        public Guid ClipId { get; set; }
+        public string YoutubeId { get; set; } = string.Empty;
+        public string Text { get; set; } = string.Empty;
+        public string? SourceTitle { get; set; }
+        public int SaveCount { get; set; }
     }
 
     public class DailyUserActivityDto

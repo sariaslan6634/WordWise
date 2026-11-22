@@ -60,6 +60,11 @@ export interface DashboardStats {
   totalXpEarned: number;
   topSearchedWords: { text: string; saveCount: number }[];
   hardestQuestions: { quizQuestionId: string; questionText: string; totalAnswers: number; wrongAnswers: number; wrongRate: number }[];
+  publishedClipCount: number;
+  pendingClipCount: number;
+  openReportCount: number;
+  newReportsLast24Hours: number;
+  topSavedClips: { clipId: string; youtubeId: string; text: string; sourceTitle: string | null; saveCount: number }[];
 }
 
 export interface PendingContent {
