@@ -25,6 +25,7 @@ namespace WordWise.Infrastructure.Persistence.Context
         public DbSet<ClipReport> ClipReports { get; set; }
         public DbSet<UserClip> UserClips { get; set; }
         public DbSet<DiscoveryRunLog> DiscoveryRunLogs { get; set; }
+        public DbSet<UserNotification> UserNotifications { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {

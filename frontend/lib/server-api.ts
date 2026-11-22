@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { ReviewWord, LearnerClip, VideoClip, AdminUser, ApiEnvelope, AuthResponse, DashboardStats, DiscoveryRunStatus, PagedResponse, PendingContent, RemovedWord, SavedWord, UserProfile, VideoCandidate, VideoCandidateReview, WordDetail, WordSummary } from "./contracts";
+import type { ClipTicketRow, ReviewWord, LearnerClip, VideoClip, AdminUser, ApiEnvelope, AuthResponse, DashboardStats, DiscoveryRunStatus, PagedResponse, PendingContent, RemovedWord, SavedWord, UserProfile, VideoCandidate, VideoCandidateReview, WordDetail, WordSummary } from "./contracts";
 
 export const apiBaseUrl = (process.env.WORDWISE_API_URL || "http://localhost:5271").replace(/\/$/, "");
 
@@ -97,4 +97,8 @@ export async function getSavedWords(token?: string, pageSize = 5) {
 
 export async function getRemovedWords(token?: string) {
   return apiRequest<RemovedWord[]>("/api/UserWord/removed", token);
+}
+
+export async function getAdminTickets(token?: string, status: "open" | "resolved" = "open", page = 1, pageSize = 10) {
+  return apiRequest<PagedResponse<ClipTicketRow>>(`/api/AdminTicket?status=${status}&page=${page}&pageSize=${pageSize}`, token);
 }

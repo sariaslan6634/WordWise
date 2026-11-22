@@ -24,6 +24,7 @@ namespace WordWise.Application.Common.Interfaces
         public DbSet<ClipReport> ClipReports { get; }
         public DbSet<UserClip> UserClips { get; }
         public DbSet<DiscoveryRunLog> DiscoveryRunLogs { get; }
+        public DbSet<UserNotification> UserNotifications { get; }
 
         int SaveChanges();
         Task<int> SaveChangesAsync(CancellationToken cancellationToken);

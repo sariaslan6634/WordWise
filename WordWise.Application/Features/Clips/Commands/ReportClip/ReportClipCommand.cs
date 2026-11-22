@@ -45,6 +45,8 @@ namespace WordWise.Application.Features.Clips.Commands.ReportClip
                 existing.Note = note;
                 existing.HideFromReporter = request.HideFromMe;
                 existing.Status = "Open";
+                existing.Resolution = null;
+                existing.ResolvedAt = null;
             }
 
             await _context.SaveChangesAsync(cancellationToken);

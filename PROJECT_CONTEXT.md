@@ -197,3 +197,12 @@ The 480p QC change, dark theme, volume/replay UI, Wiktionary importer and pronun
 - Kaynakta: `ClipSelector.Clean` → `StripSpeakerLabels` (satır başı / cümle sonu sonrası, 1-3 büyük harfli kelime + `:` + büyük harfle başlayan konuşma). `Note:`, `Remember:` vb. `NotSpeakerLabels` listesiyle korunur.
 - Okuma anında: `LearnerClipMapper.ToDto` eski DB kliplerinin metnini ve kelime zamanlarını temizler (migration/veri düzeltmesi gerekmez). Admin `VideoClipDto` ham metni gösterir.
 - Bilinen sınır: `Here: Take this` gibi gerçek cümleler etiket sanılıp kırpılabilir (nadir).
+
+## Ticket sistemi (video bildirimleri)
+- Öğrenci "Videoyu bildir" → `ClipReport` (kullanıcı+klip başına tek kayıt, Status Open/Resolved, `Resolution` Removed/Kept, `ResolvedAt`). Ticket no: `TicketCode.From(report.Id)` → `T-XXXXXXXX` (şema alanı yok, Id'den türetilir).
+- Admin: `/admin/tickets` (navbar "Ticket"). API: `GET api/AdminTicket?status=open|resolved&page&pageSize` (videoya göre gruplu, şikayet sayısı çoksa üstte), `GET api/AdminTicket/{clipId}` (klip + sebep sayıları + sadece notu olanlar), `POST api/AdminTicket/{clipId}/resolve {action: Remove|Keep}`.
+- Ön izleme penceresi: oynatıcı + kullanıcı notları (sayfa başına 3, not yoksa "Not yok.") + "Yayından kaldır" (onaylı) / "Yayında tut".
+- Yayından kaldır = `IsRejected=true, IsPublished=false` (tüm öğrenci sorguları IsRejected'ı zaten dışlıyor) + açık ticket'lar Resolved/Removed + her bildirene `UserNotification` ("T-… numaralı ticket'ınız sayesinde video yayından kaldırıldı. Desteğiniz için teşekkürler!"). Yayında tut: sadece ticket'lar kapanır, bildirim yok.
+- Kullanıcı bildirimleri: `GET api/Notifications`, `POST api/Notifications/read-all`; `notification-bell.tsx` kelime-silinme uyarılarıyla birlikte gösterir.
+- Aynı kullanıcı kapanmış videoyu tekrar bildirirse ticket yeniden açılır.
+- MİGRATION GEREKİR: `UserNotifications` tablosu + `ClipReports.Resolution`, `ClipReports.ResolvedAt`.

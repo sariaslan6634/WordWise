@@ -9,6 +9,7 @@ const menu = [
   { href: "/admin/word-candidates", label: "Kelime adayları", icon: "＋" },
   { href: "/admin/videos", label: "Video adayları", icon: "▷" },
   { href: "/admin/clips", label: "Video klipleri", icon: "✂" },
+  { href: "/admin/tickets", label: "Ticket", icon: "⚑" },
   { href: "/admin/users", label: "Kullanıcılar", icon: "♧" },
 ];
 

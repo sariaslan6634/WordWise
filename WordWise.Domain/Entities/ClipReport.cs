@@ -18,5 +18,10 @@ namespace WordWise.Domain.Entities
 
         /// <summary>"Open" (admin incelemesi bekliyor) veya "Resolved".</summary>
         public string Status { get; set; } = "Open";
+
+        /// <summary>Admin kararı: "Removed" (video yayından kaldırıldı) veya "Kept" (yayında tutuldu). Açık ticket'ta boş.</summary>
+        public string? Resolution { get; set; }
+
+        public DateTime? ResolvedAt { get; set; }
     }
 }

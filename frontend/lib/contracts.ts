@@ -222,3 +222,42 @@ export interface PagedResponse<T> {
   hasPreviousPage: boolean;
   hasNextPage: boolean;
 }
+
+export type ClipReportReasonKey = "Quality" | "CaptionSync" | "Inappropriate" | "Other";
+
+/** Admin ticket tablosunda bir satır: tek video + hakkındaki bildirimlerin özeti. */
+export interface ClipTicketRow {
+  clipId: string;
+  youtubeId: string;
+  sourceTitle: string | null;
+  sourceChannel: string | null;
+  text: string;
+  reportCount: number;
+  lastReportedAt: string;
+  reasonCounts: Partial<Record<ClipReportReasonKey, number>>;
+  isActive: boolean;
+}
+
+export interface TicketNote {
+  ticketNo: string;
+  reason: ClipReportReasonKey;
+  note: string;
+  createdAt: string;
+}
+
+export interface ClipTicketDetail {
+  clip: VideoClip;
+  reportCount: number;
+  reasonCounts: Partial<Record<ClipReportReasonKey, number>>;
+  isActive: boolean;
+  notes: TicketNote[];
+}
+
+export interface UserNotification {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  isRead: boolean;
+  createdAt: string;
+}

@@ -180,3 +180,45 @@ html:has(.saved-clips-page){scrollbar-gutter:stable}
 .saved-clips-page{width:100%;min-width:0;min-height:60vh}
 .saved-clips-page .learn-heading-side{min-width:150px;justify-content:flex-end}
 .write-actions{justify-content:space-between;width:100%}.write-actions-group{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}.write-note .write-legend{margin-left:10px;white-space:nowrap}
+.ticket-page{display:grid;gap:14px}
+.ticket-table{overflow-x:auto}
+.ticket-row{display:grid;grid-template-columns:minmax(220px,2.6fr) 72px minmax(150px,1.6fr) minmax(120px,1fr) 92px 84px;align-items:center;gap:12px;padding:12px 17px;border-bottom:1px solid #2d3326;min-width:820px}
+.ticket-row:last-of-type{border-bottom:0}
+.ticket-head{min-height:40px;padding-top:0;padding-bottom:0;color:#a2aba1;font-size:9px;letter-spacing:1px;border-bottom:1px solid #2f3729}
+.ticket-video{display:grid;gap:3px;min-width:0}
+.ticket-video b{font-size:12px;color:#e6ece2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ticket-video small{font-size:11px;color:#9ba19b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ticket-count{display:grid;place-items:center;width:36px;height:30px;border-radius:9px;background:#2a1a16;border:1px solid #5a342b;color:#ffb4a6;font-weight:800;font-size:13px}
+.ticket-chips{display:flex;flex-wrap:wrap;gap:5px}
+.ticket-chip{display:inline-flex;align-items:center;gap:4px;border:1px solid #3a4430;background:#1b2216;border-radius:999px;padding:3px 8px;font-size:10px;color:#b9c8ad}
+.ticket-chip b{color:#ffd84a}
+.ticket-date{font-size:11px;color:#a4aea7}
+.ticket-state{font-size:10px;border-radius:999px;padding:4px 9px;text-align:center;border:1px solid}
+.ticket-state.live{color:#9ec85b;border-color:#3d5a24;background:#172012}
+.ticket-state.off{color:#ffb4a6;border-color:#5a342b;background:#241613}
+.ticket-preview-button{border:1px solid #ffd84a;background:#ffd84a;color:#1a1500;border-radius:9px;padding:8px 12px;font-size:11px;font-weight:700;cursor:pointer}
+.ticket-preview-button:hover{background:#ffe27a}
+.ticket-pager{display:inline-flex;align-items:center;gap:10px;font-size:11px;color:#98a198}
+.ticket-pager button{border:1px solid #3e4634;background:#161616;border-radius:8px;padding:6px 11px;font-size:11px;color:#c3ccbd;cursor:pointer}
+.ticket-pager button:disabled{opacity:.4;cursor:not-allowed}
+.ticket-modal{width:min(780px,100%)}
+.ticket-modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.ticket-modal-head h2{margin:0 0 4px}
+.ticket-modal-head p{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;color:#9fb0a5}
+.ticket-close{border:1px solid #2a3932;background:#16201b;color:#e8efe9;border-radius:9px;width:34px;height:34px;cursor:pointer}
+.ticket-player{border:1px solid #26332b;border-radius:14px;padding:12px;background:#0e1511}
+.ticket-notes{display:grid;gap:10px}
+.ticket-notes h3{margin:0;font-size:13px;color:#cfd9d2}
+.ticket-notes ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.ticket-notes li{border:1px solid #26332b;background:#16201b;border-radius:12px;padding:10px 12px;display:grid;gap:6px}
+.ticket-notes li>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.ticket-notes li small{font-size:10px;color:#8da096}
+.ticket-notes li p{margin:0;font-size:13px;line-height:1.5;color:#e8efe9;overflow-wrap:anywhere}
+.ticket-no-notes{margin:0;padding:14px;border:1px dashed #2a3932;border-radius:12px;text-align:center;color:#9fb0a5;font-size:13px}
+.ticket-notes .ticket-pager{justify-content:center}
+.ticket-actions{align-items:center;flex-wrap:wrap}
+.ticket-confirm{flex:1 1 240px;font-size:12px;color:#d7c9a0}
+.cinema-button.danger{background:#3a1d18;border-color:#7a3a2e;color:#ffd0c6;font-weight:700}
+.cinema-button.danger:hover:not(:disabled){background:#4a241d;border-color:#9a4a3c}
+@media(max-width:720px){.ticket-modal{padding:18px}.ticket-actions .cinema-button{flex:1}}
+.notify-panel li .notify-message{display:grid;gap:3px;padding:10px;border-radius:10px;background:#18221c;font-size:13px;line-height:1.45}.notify-message strong{color:var(--green)}.notify-message span{color:#d6ddd8}
