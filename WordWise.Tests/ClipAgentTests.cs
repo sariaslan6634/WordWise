@@ -253,6 +253,57 @@ public class ClipAgentTests
         Assert.True(stats.TooFewWords > 0); // "Thanks!" tek kelime
         Assert.True(stats.Picked > 0);
     }
+
+    [Theory]
+    [InlineData("Griggs: You notice these are criminals?", "You notice these are criminals?")]
+    [InlineData("GRIGGS: You notice these are criminals?", "You notice these are criminals?")]
+    [InlineData("Dr. Smith: Come on", "Come on")]
+    [InlineData("MAN 1: Wait for me", "Wait for me")]
+    [InlineData("Hello there. Rusty: Come on.", "Hello there. Come on.")]
+    [InlineData("Griggs: \"Stay here.\"", "\"Stay here.\"")]
+    public void Clean_removes_speaker_labels(string raw, string expected) =>
+        Assert.Equal(expected, ClipSelector.Clean(raw));
+
+    [Theory]
+    [InlineData("Note: this stays")]
+    [InlineData("Remember: Always be kind")]
+    [InlineData("We need three things: Food, water and rest")]
+    [InlineData("It was great: Really great")]
+    [InlineData("She said it was fine: yes")]
+    public void Clean_keeps_text_that_is_not_a_speaker_label(string raw) =>
+        Assert.Equal(raw, ClipSelector.Clean(raw));
+
+    [Fact]
+    public void StripSpeakerLabels_drops_the_label_word_timing_too()
+    {
+        var words = new List<CaptionWord>
+        {
+            new("Griggs:", 1.0, 1.4), new("You", 1.4, 1.6), new("notice", 1.6, 2.0), new("this?", 2.0, 2.4),
+        };
+
+        var (text, kept) = ClipSelector.StripSpeakerLabels("Griggs: You notice this?", words);
+
+        Assert.Equal("You notice this?", text);
+        Assert.Equal(new[] { "You", "notice", "this?" }, kept.Select(w => w.Text).ToArray());
+        Assert.Equal(1.4, kept[0].Start);
+    }
+
+    [Fact]
+    public void Learner_mapper_cleans_speaker_labels_of_old_clips()
+    {
+        var words = new List<CaptionWord> { new("Griggs:", 0, 0.4), new("Stay", 0.4, 0.8), new("here", 0.8, 1.2) };
+        var clip = new WordWise.Domain.Entities.VideoClip
+        {
+            YoutubeId = "abc",
+            Text = "Griggs: Stay here",
+            WordTimingsJson = System.Text.Json.JsonSerializer.Serialize(words),
+        };
+
+        var dto = WordWise.Application.Features.Clips.Dtos.LearnerClipMapper.ToDto(clip, isSaved: false);
+
+        Assert.Equal("Stay here", dto.Text);
+        Assert.Equal(2, dto.Words.Count);
+    }
 }
 
 public class YoutubeIdTests

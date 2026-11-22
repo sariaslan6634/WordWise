@@ -17,12 +17,52 @@ namespace WordWise.Application.Features.Clips.Services
         private static readonly Regex EndsSentenceRegex = new(@"[.!?][""')\]]?$", RegexOptions.Compiled);
         private static readonly Regex WordRegex = new(@"\p{L}[\p{L}\p{N}'’\-]*|\p{N}+", RegexOptions.Compiled);
 
+        // Senaryo altyazılarındaki konuşmacı etiketi: "Griggs: You notice…", "MAN 1: Wait", "Dr. Smith: Come on".
+        // Satır başında ya da cümle sonundan sonra gelen, 1-3 büyük harfli kelimeden oluşan ve ardından ":" ile büyük harfle başlayan konuşma gelen etiket.
+        private static readonly Regex SpeakerLabelRegex = new(
+            @"(^|[.!?][""')\]]?\s+)((?:\p{Lu}[\p{L}'’.\-]*)(?:\s(?:\p{Lu}[\p{L}'’.\-]*|\d+)){0,2})\s?:\s+(?=[""“'‘]?\p{Lu})",
+            RegexOptions.Compiled);
+
+        // "Note: This is…", "Remember: Always…" gibi etiket olmayan sık kullanımlar
+        private static readonly HashSet<string> NotSpeakerLabels = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "note", "remember", "warning", "example", "tip", "question", "answer", "rule", "step", "important", "fact",
+            "hint", "quote", "reminder", "caution", "idea", "goal", "result", "problem", "solution",
+        };
+
+        /// <summary>Konuşmacı etiketlerini ("Griggs: ") kaldırır; Writing'de ve klipte söylenmeyen isim görünmesin.</summary>
+        public static string StripSpeakerLabels(string text) =>
+            SpeakerLabelRegex.Replace(text, m => NotSpeakerLabels.Contains(m.Groups[2].Value) ? m.Value : m.Groups[1].Value);
+
+        /// <summary>
+        /// Etiketleri metinden ve (kelime sayısı metinle birebir uyuşuyorsa) kelime zamanlarından da çıkarır.
+        /// Daha önce üretilmiş, metni "Griggs: ..." diye başlayan klipleri okurken düzeltmek için kullanılır.
+        /// </summary>
+        public static (string Text, List<CaptionWord> Words) StripSpeakerLabels(string text, List<CaptionWord> words)
+        {
+            var cleaned = StripSpeakerLabels(text);
+            if (cleaned == text) return (text, words);
+
+            var tokens = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            var kept = cleaned.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (words.Count != tokens.Length) return (cleaned, words); // hizalanamıyor: kelime zamanları olduğu gibi kalır
+
+            var result = new List<CaptionWord>();
+            var j = 0;
+            for (var i = 0; i < tokens.Length; i++)
+            {
+                if (j < kept.Length && tokens[i] == kept[j]) { result.Add(words[i]); j++; }
+            }
+            return (cleaned, result.Count == kept.Length ? result : words);
+        }
+
         public static string Clean(string raw)
         {
             var text = WebUtility.HtmlDecode(raw ?? string.Empty);
             text = NoiseRegex.Replace(text, " ");
             text = DashRegex.Replace(text, " "); // konuşmacı değişimini gösteren "- " işaretleri
-            return SpaceRegex.Replace(text, " ").Trim();
+            text = SpaceRegex.Replace(text, " ").Trim();
+            return StripSpeakerLabels(text);
         }
 
         private static readonly HashSet<string> Connectors = new(StringComparer.OrdinalIgnoreCase)

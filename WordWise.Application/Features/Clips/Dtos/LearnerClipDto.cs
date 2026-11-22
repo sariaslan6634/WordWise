@@ -28,20 +28,27 @@ namespace WordWise.Application.Features.Clips.Dtos
 
     public static class LearnerClipMapper
     {
-        public static LearnerClipDto ToDto(WordWise.Domain.Entities.VideoClip c, bool isSaved, DateTime? savedAt = null) => new()
+        public static LearnerClipDto ToDto(WordWise.Domain.Entities.VideoClip c, bool isSaved, DateTime? savedAt = null)
         {
-            Id = c.Id,
-            YoutubeId = c.YoutubeId,
-            StartSec = c.StartSec,
-            EndSec = c.EndSec,
-            Text = c.Text,
-            HasBurnedInCaptions = c.HasBurnedInCaptions,
-            SourceTitle = c.SourceTitle,
-            SourceChannel = c.SourceChannel,
-            IsSaved = isSaved,
-            SavedAt = savedAt,
-            Words = System.Text.Json.JsonSerializer.Deserialize<List<CaptionWord>>(c.WordTimingsJson, VideoClipMapper.JsonOptions) ?? new(),
-        };
+            // Eski kliplerde metin "Griggs: ..." diye başlayabilir: konuşmacı etiketi öğrenciye gösterilmez/yazdırılmaz.
+            var (text, words) = Services.ClipSelector.StripSpeakerLabels(
+                c.Text,
+                System.Text.Json.JsonSerializer.Deserialize<List<CaptionWord>>(c.WordTimingsJson, VideoClipMapper.JsonOptions) ?? new());
+            return new LearnerClipDto
+            {
+                Id = c.Id,
+                YoutubeId = c.YoutubeId,
+                StartSec = c.StartSec,
+                EndSec = c.EndSec,
+                Text = text,
+                HasBurnedInCaptions = c.HasBurnedInCaptions,
+                SourceTitle = c.SourceTitle,
+                SourceChannel = c.SourceChannel,
+                IsSaved = isSaved,
+                SavedAt = savedAt,
+                Words = words,
+            };
+        }
     }
 
     public class AdjustClipTimingRequest

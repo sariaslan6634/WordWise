@@ -191,3 +191,9 @@ The 480p QC change, dark theme, volume/replay UI, Wiktionary importer and pronun
 ## Admin: "Klip getir" butonu (genel bakış)
 - Buton `POST api/AdminVideo/auto-discovery/run`; durum `GET api/AdminVideo/auto-discovery/status`. Her tıklamada en çok `MaxVideosPerRun` (5) yeni video işlenir (az az çekme). Tıklama hakkı kayan 24 saatte `ManualRunLimit - ManualRunReserve` = 5 - 1 = 4 (yedek hak hep içeride); panelde "Tıklama: 1/4", hak bitince buton kapanır ve "Tekrar tıklamaya 20 sa 12 dk var" geri sayımı görünür. Her tıklamadan sonra "N video çekildi, M klip çıktı (K yayında)" ve pencere toplamları gösterilir. Tıklamalar `DiscoveryRunLogs` tablosunda (video/klip sayıları dahil) tutulur — **migration gerekir**.
 - YouTube kotası (resmî sayfa: developers.google.com/youtube/v3/determine_quota_cost): `search.list` ayrı bir kovada, günde en çok 100 çağrı; diğer uç noktalar günde 10.000 birim (videos.list 1 birim). Altyazılar API değil kazıma/yt-dlp ile alındığı için bu kotadan düşmez. Bir tıklama 1–4 arama çağrısı harcar (yeterli yeni video bulunamazsa farklı sorgu denenir): günde 4 tıklama ≤ 16 arama. Yani sınır "100 video" değil "100 arama"dır; her arama en çok `MaxResultsPerQuery` (10) video döndürür.
+
+## Konuşmacı etiketi temizliği ("Griggs: ...")
+- Senaryo tarzı altyazılardaki konuşmacı etiketleri (`Griggs:`, `MAN 1:`, `Dr. Smith:`) klipte ve Writing'de görünmez/yazdırılmaz.
+- Kaynakta: `ClipSelector.Clean` → `StripSpeakerLabels` (satır başı / cümle sonu sonrası, 1-3 büyük harfli kelime + `:` + büyük harfle başlayan konuşma). `Note:`, `Remember:` vb. `NotSpeakerLabels` listesiyle korunur.
+- Okuma anında: `LearnerClipMapper.ToDto` eski DB kliplerinin metnini ve kelime zamanlarını temizler (migration/veri düzeltmesi gerekmez). Admin `VideoClipDto` ham metni gösterir.
+- Bilinen sınır: `Here: Take this` gibi gerçek cümleler etiket sanılıp kırpılabilir (nadir).
