@@ -37,16 +37,50 @@ namespace WordWise.WebAPI.Controllers
         {
             var claim = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
             Guid? userId = Guid.TryParse(claim, out var parsed) ? parsed : null;
+            var clicked = WordWise.Application.Features.Words.WordForms.Clean(text);
+
+            // Düzensiz biçim (went → go, children → child, better → good): önce ana sözcüğün anlamı, üstüne biçim açıklaması.
+            var irregular = WordWise.Application.Features.Words.IrregularForms.Find(clicked);
+            if (irregular is not null)
+            {
+                var baseEntry = await TryLookupAsync(irregular.Base, userId, cancellationToken);
+                if (baseEntry is not null)
+                {
+                    baseEntry.FormInfo = new WordFormInfoDto
+                    {
+                        Form = irregular.Form,
+                        Base = irregular.Base,
+                        Description = irregular.Description,
+                        Summary = irregular.Summary,
+                    };
+                    // saw, left, found gibi sözcüklerin kendi anlamı da varsa kullanıcıya bağlantı olarak sunulur.
+                    var own = await TryLookupAsync(clicked, userId, cancellationToken);
+                    baseEntry.AlsoEntryText = own?.Text;
+                    return Ok(ApiResponse<WordDetailDto>.Ok(baseEntry, "Kelime Bulundu."));
+                }
+            }
+
             foreach (var candidate in WordWise.Application.Features.Words.WordForms.Candidates(text).Take(12))
             {
-                try
-                {
-                    var result = await _mediator.Send(new GetWordByTextQuery(candidate, userId), cancellationToken);
-                    return Ok(ApiResponse<WordDetailDto>.Ok(result, "Kelime Bulundu."));
-                }
-                catch (WordWise.Application.Common.Exceptions.NotFoundException) { /* sıradaki adayı dene */ }
+                var result = await TryLookupAsync(candidate, userId, cancellationToken);
+                if (result is null) continue; // sıradaki adayı dene
+
+                if (!string.Equals(result.Text, clicked, StringComparison.OrdinalIgnoreCase))
+                    result.FormInfo = new WordFormInfoDto
+                    {
+                        Form = clicked,
+                        Base = result.Text,
+                        Description = $"{clicked}, {result.Text} sözcüğünün çekimli hali",
+                    };
+                return Ok(ApiResponse<WordDetailDto>.Ok(result, "Kelime Bulundu."));
             }
             throw new WordWise.Application.Common.Exceptions.NotFoundException("Word", text);
+        }
+
+        private async Task<WordDetailDto?> TryLookupAsync(string word, Guid? userId, CancellationToken cancellationToken)
+        {
+            try { return await _mediator.Send(new GetWordByTextQuery(word, userId), cancellationToken); }
+            catch (WordWise.Application.Common.Exceptions.NotFoundException) { return null; }
         }
 
         [HttpGet("search")]

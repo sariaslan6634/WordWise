@@ -6,6 +6,10 @@ using WordWise.WiktionaryImporter;
 //   dotnet run --project WordWise.WiktionaryImporter -c Release -- --file "D:\raw-wiktextract-data.jsonl" --connection "<bağlantı>" [--limit 50000] [--wordlist top20k.txt] [--dry-run] [--publish]
 // CEFR seviyesi doldurma modu: Wiktionary dosyası okunmaz, sadece Words.CefrLevel güncellenir.
 if (args.Contains("--cefr-file") || args.Contains("--freq-file")) return CefrUpdater.Run(args);
+// Çok anlamlı kelimeler: Words.SensesJson'u (tüm türler/anlamlar + Türkçe karşılıklar) doldurur.
+if (args.Contains("--senses")) return SenseEnricher.Run(args);
+// Veri seti temizliği: sık kullanılan kelime listesinde olmayanları (varsayılan: deneme modu) devre dışı bırakır.
+if (args.Contains("--prune")) return WordPruner.Run(args);
 
 var options = ImporterOptions.Parse(args);
 if (options is null) return 1;

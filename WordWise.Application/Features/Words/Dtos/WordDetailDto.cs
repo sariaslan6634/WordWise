@@ -15,6 +15,15 @@ namespace WordWise.Application.Features.Words.Dtos
         public string? PartOfSpeech { get; set; }
         public string? CefrLevel { get; set; }
 
+        /// <summary>Kelimenin türlere göre ayrılmış tüm anlamları (like: fiil, edat, isim...). Veri yoksa boş; o zaman Definition gösterilir.</summary>
+        public List<WordSenseGroupDto> Senses { get; set; } = new();
+
+        /// <summary>Altyazıda tıklanan sözcük bu kelimenin çekimli/düzensiz bir biçimiyse (went → go) açıklaması. Önbelleğe girmez.</summary>
+        public WordFormInfoDto? FormInfo { get; set; }
+
+        /// <summary>Tıklanan sözcüğün (saw, left...) kendi başına da sözlükte anlamı varsa o sözcük.</summary>
+        public string? AlsoEntryText { get; set; }
+
         public List<string> ExampleSentences { get; set; } = new();
         public List<string> Synonyms { get; set; } = new();
         public List<string> Antonyms { get; set; } = new();
@@ -32,6 +41,32 @@ namespace WordWise.Application.Features.Words.Dtos
 
         public List<WordVideoDto> Videos { get; set; } = new();
     }
+    public class WordSenseGroupDto
+    {
+        public string PartOfSpeech { get; set; } = string.Empty;
+        public List<WordMeaningDto> Meanings { get; set; } = new();
+
+        /// <summary>Bu türdeki Türkçe karşılıklar (sevmek, hoşlanmak...). Wiktionary çevirilerinden gelir; olmayabilir.</summary>
+        public List<string> Turkish { get; set; } = new();
+    }
+
+    public class WordMeaningDto
+    {
+        public string Definition { get; set; } = string.Empty;
+        public string? Example { get; set; }
+    }
+
+    public class WordFormInfoDto
+    {
+        /// <summary>Tıklanan biçim (went).</summary>
+        public string Form { get; set; } = string.Empty;
+        public string Base { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+
+        /// <summary>Üç hal / çoğul özeti: "go – went – gone".</summary>
+        public string? Summary { get; set; }
+    }
+
     public class WordVideoDto
     {
         public Guid Id { get; set; }

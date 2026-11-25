@@ -98,11 +98,32 @@ export interface WordDetail {
   isSaved?: boolean;
   partOfSpeech: string | null;
   cefrLevel: string | null;
+  /** Kelimenin türlere ayrılmış tüm anlamları (like: fiil, edat, isim...). Veri yoksa boş. */
+  senses?: WordSenseGroup[];
+  /** Tıklanan sözcük çekimli/düzensiz bir biçimse (went → go) açıklaması. */
+  formInfo?: WordFormInfo | null;
+  /** Tıklanan sözcüğün (saw, left...) kendi başına da anlamı varsa o sözcük. */
+  alsoEntryText?: string | null;
   exampleSentences: string[];
   synonyms: string[];
   antonyms: string[];
   category: string | null;
   videos: { id: string; youtubeId: string; title: string; channelTitle: string | null; thumbnailUrl: string | null; startSec: number; endSec: number; displayOrder: number }[];
+}
+
+export interface WordSenseGroup {
+  partOfSpeech: string;
+  meanings: { definition: string; example: string | null }[];
+  /** Türkçe karşılıklar (sevmek, hoşlanmak). */
+  turkish: string[];
+}
+
+export interface WordFormInfo {
+  form: string;
+  base: string;
+  description: string;
+  /** "go – went – gone" gibi özet; yoksa null. */
+  summary: string | null;
 }
 
 export interface VideoClip {

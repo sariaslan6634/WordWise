@@ -2,6 +2,7 @@ import { cefrLabel } from "@/lib/cefr";
 import Link from "next/link";
 import PronunciationButton from "@/components/pronunciation-button";
 import SaveWordButton from "@/components/save-word-button";
+import WordSenses from "@/components/word-senses";
 import { connection } from "next/server";
 import { getWordByText } from "@/lib/server-api";
 import { getSession } from "@/lib/session";
@@ -19,7 +20,7 @@ export default async function LearnWordPage({ params }: { params: Promise<{ text
     <SaveWordButton wordId={word.id} initialSaved={word.isSaved ?? false} />
     <Link className="word-back-link" href="/learn">← Öğrenme alanına dön</Link>
     <header className="word-learning-heading"><div><span className="panel-kicker">{word.category || "KELİME KÜTÜPHANESİ"}</span><div className="word-title-row"><h1>{word.text}</h1><PronunciationButton word={word.text} accents={word.audioAccents ?? []} /></div><div className="word-learning-meta"><span>{word.ipa || "Telaffuz bilgisi eklenmemiş"}</span><span>{word.partOfSpeech || "Kelime"}</span>{word.cefrLevel && <span>{cefrLabel(word.cefrLevel)}</span>}</div></div><span className="word-learning-spelling">Yazılış <b>{word.text}</b></span></header>
-    <section className="word-learning-definition"><h2>Anlamı</h2><p>{word.definition}</p></section>
+    <section className="word-learning-definition"><h2>{(word.senses?.length ?? 0) > 1 ? "Anlamları" : "Anlamı"}</h2><WordSenses word={word} maxExamples={2}/></section>
     {word.videos.length > 0 && <section className="word-learning-videos"><div className="word-learning-section-heading"><div><span className="panel-kicker">BAĞLAM İÇİNDE DİNLE</span><h2>{word.text} ile video örneği</h2></div></div><div className="word-learning-video-grid">{word.videos.map((video) => {
       const query = new URLSearchParams({ controls: "1", end: String(video.endSec), playsinline: "1", rel: "0" });
       if (video.startSec > 0) query.set("start", String(video.startSec));

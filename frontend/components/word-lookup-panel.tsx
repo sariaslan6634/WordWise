@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import PronunciationButton from "@/components/pronunciation-button";
 import SaveWordButton from "@/components/save-word-button";
+import WordSenses from "@/components/word-senses";
 import { cefrLabel } from "@/lib/cefr";
+import { posLabel } from "@/lib/pos";
 import type { WordDetail } from "@/lib/contracts";
 
 type State = { status: "loading" } | { status: "found"; word: WordDetail } | { status: "missing" } | { status: "error"; detail: string };
@@ -169,7 +171,14 @@ export default function WordLookupPanel({ word, playKey, onClose }: { word: stri
     </div>
 
     <h2 className="word-panel-title">{word}</h2>
-    {baseForm && <p className="word-panel-base">↳ ana biçim: <strong>{baseForm}</strong></p>}
+    {found?.formInfo
+      ? <div className="word-panel-form">
+        <p><strong>{found.formInfo.form}</strong> → <strong>{found.formInfo.base}</strong></p>
+        <p>{found.formInfo.description}</p>
+        {found.formInfo.summary && <p className="word-panel-form-summary">{found.formInfo.summary}</p>}
+        {found.alsoEntryText && <Link className="word-panel-link" href={`/learn/word/${encodeURIComponent(found.alsoEntryText)}`} target="_blank">“{found.alsoEntryText}” sözcüğünün kendi anlamı ↗</Link>}
+      </div>
+      : baseForm && <p className="word-panel-base">↳ ana biçim: <strong>{baseForm}</strong></p>}
 
     <div className="word-panel-actions">
       {found && found.audioAccents && found.audioAccents.length > 0 && !baseForm
@@ -186,11 +195,11 @@ export default function WordLookupPanel({ word, playKey, onClose }: { word: stri
 
     {found && <div className="word-panel-body">
       <div className="word-panel-meta">
-        {found.partOfSpeech && <span>{found.partOfSpeech}</span>}
+        {!(found.senses && found.senses.length > 0) && found.partOfSpeech && <span>{posLabel(found.partOfSpeech)}</span>}
         {found.cefrLevel && <span>{cefrLabel(found.cefrLevel)}</span>}
         {found.ipa && <span className="word-panel-ipa">{found.ipa}</span>}
       </div>
-      <p className="word-panel-def">{found.definition}</p>
+      <WordSenses word={found}/>
       {found.exampleSentences.length > 0 && <div className="word-panel-block"><h3>Örnek</h3>{found.exampleSentences.slice(0, 2).map((sentence) => <blockquote key={sentence}>“{sentence}”</blockquote>)}</div>}
       {found.synonyms.length > 0 && <div className="word-panel-block"><h3>Eş anlamlılar</h3><p>{found.synonyms.slice(0, 6).join(", ")}</p></div>}
       <Link className="word-panel-link" href={`/learn/word/${encodeURIComponent(found.text)}`} target="_blank">Kelime sayfasını aç ↗</Link>

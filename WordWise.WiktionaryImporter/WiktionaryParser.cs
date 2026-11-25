@@ -12,6 +12,11 @@ public sealed record ImportedWord(
     string? SynonymsJson,
     string? AntonymsJson);
 
+public sealed record SenseMeaning(string Definition, string? Example);
+
+/// <summary>Bir kelimenin tek türdeki (fiil, edat...) anlamları ve Türkçe karşılıkları.</summary>
+public sealed record SenseEntry(string Text, string PartOfSpeech, List<SenseMeaning> Meanings, List<string> Turkish);
+
 /// <summary>
 /// raw-wiktextract-data.jsonl satırlarını (her satır bir sözlük girdisi) WordWise "Words" kaydına çevirir.
 /// Sadece İngilizce, tek kelimelik, küçük harfli (özel isim/kısaltma olmayan) ve çekim/eski/kaba olmayan girdileri alır.
@@ -109,6 +114,86 @@ public static class WiktionaryParser
                 examples.Count > 0 ? JsonSerializer.Serialize(examples) : null,
                 synonyms.Count > 0 ? JsonSerializer.Serialize(synonyms) : null,
                 antonyms.Count > 0 ? JsonSerializer.Serialize(antonyms) : null);
+        }
+    }
+
+    /// <summary>
+    /// Bir girdiyi (tek tür: fiil, isim...) tüm anlamlarıyla okur — <see cref="Parse"/> yalnızca ilk anlamı alır.
+    /// Her tür için en çok 4 anlam, ilk uygun örnek cümle ve Wiktionary çevirilerinden Türkçe karşılıklar döner.
+    /// </summary>
+    public static SenseEntry? ParseSenseEntry(string line)
+    {
+        if (!MightBeEnglish(line)) return null;
+
+        JsonDocument doc;
+        try { doc = JsonDocument.Parse(line); }
+        catch (JsonException) { return null; }
+
+        using (doc)
+        {
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object) return null;
+            if (Str(root, "lang_code") != "en") return null;
+
+            var text = Str(root, "word");
+            if (text is null || !WordRegex.IsMatch(text)) return null;
+
+            var rawPos = Str(root, "pos");
+            if (rawPos is null || !PosNames.TryGetValue(rawPos, out var pos)) return null;
+
+            if (!root.TryGetProperty("senses", out var senses) || senses.ValueKind != JsonValueKind.Array) return null;
+
+            var meanings = new List<SenseMeaning>();
+            var turkish = new List<string>();
+            CollectTurkish(root, turkish);
+
+            foreach (var sense in senses.EnumerateArray())
+            {
+                if (sense.ValueKind != JsonValueKind.Object) continue;
+                CollectTurkish(sense, turkish);
+                if (meanings.Count >= MaxMeaningsPerPos) continue;
+                if (sense.TryGetProperty("form_of", out _) || sense.TryGetProperty("alt_of", out _)) continue;
+                if (HasBadTag(sense)) continue;
+
+                var gloss = LastGloss(sense);
+                if (string.IsNullOrWhiteSpace(gloss) || gloss.EndsWith(':')) continue;
+                if (BadGlossStarts.Any(b => gloss.StartsWith(b, StringComparison.OrdinalIgnoreCase))) continue;
+
+                string? example = null;
+                if (sense.TryGetProperty("examples", out var ex) && ex.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var e in ex.EnumerateArray())
+                    {
+                        if (e.ValueKind != JsonValueKind.Object || Str(e, "type") == "quotation") continue;
+                        var t = Str(e, "text")?.Trim();
+                        if (t is { Length: >= 8 and <= 200 }) { example = t; break; }
+                    }
+                }
+
+                meanings.Add(new SenseMeaning(gloss.Length > 300 ? gloss[..300] : gloss, example));
+            }
+
+            return meanings.Count == 0 ? null : new SenseEntry(text, pos, meanings, turkish);
+        }
+    }
+
+    public const int MaxMeaningsPerPos = 4;
+    public const int MaxTurkish = 5;
+
+    /// <summary>"translations" dizisindeki Türkçe (tr) karşılıkları ekler (tekrarsız, en çok 5).</summary>
+    private static void CollectTurkish(JsonElement owner, List<string> into)
+    {
+        if (into.Count >= MaxTurkish) return;
+        if (!owner.TryGetProperty("translations", out var translations) || translations.ValueKind != JsonValueKind.Array) return;
+        foreach (var item in translations.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.Object) continue;
+            var code = Str(item, "lang_code") ?? Str(item, "code");
+            if (code != "tr") continue;
+            var word = Str(item, "word")?.Trim();
+            if (string.IsNullOrEmpty(word) || word.Length > 40 || word.Contains('\n')) continue;
+            if (!into.Contains(word, StringComparer.OrdinalIgnoreCase)) into.Add(word);
+            if (into.Count >= MaxTurkish) return;
         }
     }
 

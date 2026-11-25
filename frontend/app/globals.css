@@ -237,3 +237,15 @@ html:has(.saved-clips-page){scrollbar-gutter:stable}
 .report-alert b{font-size:12px}
 .report-alert small{font-size:10px;color:#d3a79c}
 .report-alert>i{margin-left:auto;font-style:normal;color:#ffb4a6}
+.word-panel-form{display:grid;gap:4px;padding:10px 12px;border:1px solid #3e4a2f;border-radius:12px;background:#172012}
+.word-panel-form p{margin:0;font-size:14px;line-height:1.45;color:#d6e2c8}
+.word-panel-form strong{color:var(--green)}
+.word-panel-form .word-panel-form-summary{font-size:13px;color:#ffd84a;letter-spacing:.02em}
+.word-senses{display:grid;gap:14px}
+.word-sense-group{display:grid;gap:6px}
+.word-sense-group h3{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.word-sense-pos{padding:3px 10px;border:1px solid var(--line);border-radius:999px}
+.word-sense-tr{padding:3px 10px;border-radius:999px;background:#2a2410;color:#ffd84a;text-transform:none;letter-spacing:0;font-size:13px;font-weight:700}
+.word-sense-group ol{margin:0;padding-left:20px;display:grid;gap:8px}
+.word-sense-group li{font-size:15px;line-height:1.5}
+.word-sense-group li em{display:block;margin-top:2px;color:#a9b8ad;font-size:13px}

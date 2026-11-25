@@ -16,6 +16,12 @@ namespace WordWise.Domain.Entities
         public CefrLevel? CefrLevel { get; set; }
         public string? ExampleSentencesJson { get; set; }
 
+        /// <summary>
+        /// Kelimenin tüm anlamları (tür tür): [{"partOfSpeech":"verb","meanings":[{"definition":"...","example":"..."}],"turkish":["sevmek"]}].
+        /// Boşsa yalnızca Definition/PartOfSpeech gösterilir. Importer'ın --senses modu doldurur.
+        /// </summary>
+        public string? SensesJson { get; set; }
+
         public string? SynonymsJson { get; set; }
         public string? AntonymsJson { get; set; }
         public string? Category { get; set; }

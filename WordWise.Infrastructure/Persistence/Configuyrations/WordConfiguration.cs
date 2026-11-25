@@ -47,6 +47,10 @@ namespace WordWise.Infrastructure.Persistence.Configuyrations
                 .HasColumnType("nvarchar(max)")
                 .IsRequired(false);
 
+            builder.Property(x => x.SensesJson)
+                .HasColumnType("nvarchar(max)")
+                .IsRequired(false);
+
             builder.Property(x => x.SynonymsJson)
                 .HasColumnType("nvarchar(max)")
                 .IsRequired(false);
