@@ -126,3 +126,24 @@ public class SenseAndPruneTests
         Assert.Equal(rare, Assert.Single(plan.Remove));
     }
 }
+
+public class ForeignWordRemovalTests
+{
+    [Fact]
+    public void Remove_plan_removes_only_listed_words_that_are_not_protected()
+    {
+        var araba = (Guid.NewGuid(), "araba");
+        var table = (Guid.NewGuid(), "table");
+        var savedForeign = (Guid.NewGuid(), "gemutlich");
+
+        var plan = WordPruner.MakeRemovePlan(
+            new[] { araba, table, savedForeign },
+            new HashSet<string> { "araba", "gemutlich" },
+            new HashSet<Guid> { savedForeign.Item1 });
+
+        Assert.Equal(3, plan.Total);
+        Assert.Equal(1, plan.Kept);       // table
+        Assert.Equal(1, plan.Protected);  // kullanıcı defterindeki / videolu
+        Assert.Equal(araba, Assert.Single(plan.Remove));
+    }
+}

@@ -29,9 +29,51 @@ public static class WordPruner
         return new Plan(total, kept, prot, remove);
     }
 
+    /// <summary>Saf hesaplama: verilen "kaldırılacak" kelimelerden korunmayanlar devre dışı bırakılır (diğer tüm kelimeler kalır).</summary>
+    public static Plan MakeRemovePlan(IEnumerable<(Guid Id, string Text)> words, HashSet<string> removeSet, HashSet<Guid> protectedIds)
+    {
+        int total = 0, kept = 0, prot = 0;
+        var remove = new List<(Guid, string)>();
+        foreach (var (id, text) in words)
+        {
+            total++;
+            if (!removeSet.Contains(text)) { kept++; continue; }
+            if (protectedIds.Contains(id)) { prot++; continue; }
+            remove.Add((id, text));
+        }
+        return new Plan(total, kept, prot, remove);
+    }
+
+    /// <summary>Veritabanındaki (silinmemiş) tüm kelimeleri satır satır dosyaya yazar: dil tespiti betiğinin girdisi.</summary>
+    public static int Export(string[] args)
+    {
+        string file = "", connectionString = Environment.GetEnvironmentVariable("WORDWISE_CONNECTION") ?? "";
+        for (var i = 0; i < args.Length; i++)
+        {
+            string Next() => i + 1 < args.Length ? args[++i] : "";
+            switch (args[i])
+            {
+                case "--export-words": file = Next(); break;
+                case "--connection": connectionString = Next(); break;
+            }
+        }
+        if (string.IsNullOrWhiteSpace(file)) { Console.WriteLine("Hata: --export-words ile çıktı dosyasını verin."); return 1; }
+        if (string.IsNullOrWhiteSpace(connectionString)) { Console.WriteLine("Hata: --connection verin (veya WORDWISE_CONNECTION ortam değişkenini ayarlayın)."); return 1; }
+
+        using var conn = new SqlConnection(connectionString);
+        conn.Open();
+        using var cmd = new SqlCommand("SELECT [Text] FROM [Words] WHERE [IsDeleted] = 0 ORDER BY [Text]", conn) { CommandTimeout = 0 };
+        using var reader = cmd.ExecuteReader();
+        using var writer = new StreamWriter(file, false, new System.Text.UTF8Encoding(false));
+        long count = 0;
+        while (reader.Read()) { writer.Write(reader.GetString(0).ToLowerInvariant()); writer.Write('\n'); count++; }
+        Console.WriteLine($"{count:N0} kelime yazıldı: {file}");
+        return 0;
+    }
+
     public static int Run(string[] args)
     {
-        string wordList = "", connectionString = Environment.GetEnvironmentVariable("WORDWISE_CONNECTION") ?? "", show = "";
+        string wordList = "", removeList = "", connectionString = Environment.GetEnvironmentVariable("WORDWISE_CONNECTION") ?? "", show = "";
         var apply = false;
         for (var i = 0; i < args.Length; i++)
         {
@@ -39,22 +81,47 @@ public static class WordPruner
             switch (args[i])
             {
                 case "--wordlist": wordList = Next(); break;
+                case "--remove-list": removeList = Next(); break;
                 case "--connection": connectionString = Next(); break;
                 case "--show": show = Next(); break;
                 case "--apply": apply = true; break;
             }
         }
-        if (string.IsNullOrWhiteSpace(wordList) || !File.Exists(wordList)) { Console.WriteLine("Hata: --wordlist ile kelime listesi verin (tools/make-wordlist.py ile üretilir)."); return 1; }
-        if (string.IsNullOrWhiteSpace(connectionString)) { Console.WriteLine("Hata: --connection verin (veya WORDWISE_CONNECTION ortam değişkenini ayarlayın)."); return 1; }
-
-        var keep = File.ReadLines(wordList).Select(l => l.Trim().ToLowerInvariant()).Where(l => l.Length > 0).ToHashSet(StringComparer.Ordinal);
-        if (keep.Count < 1000)
+        var removeMode = !string.IsNullOrWhiteSpace(removeList);
+        if (removeMode ? !File.Exists(removeList) : string.IsNullOrWhiteSpace(wordList) || !File.Exists(wordList))
         {
-            // Boş/bozuk listeyle bütün kelimeleri silmeyi engelle.
-            Console.WriteLine($"Hata: listede sadece {keep.Count} kelime var (en az 1000 olmalı). Yanlış dosya olabilir.");
+            Console.WriteLine("Hata: --remove-list (İngilizce olmayan kelime listesi; tools/find-foreign-words.py üretir) ya da --wordlist (sadece bunlar kalsın) verin.");
             return 1;
         }
-        Console.WriteLine($"Kelime listesi: {keep.Count:N0} kelime.");
+        if (string.IsNullOrWhiteSpace(connectionString)) { Console.WriteLine("Hata: --connection verin (veya WORDWISE_CONNECTION ortam değişkenini ayarlayın)."); return 1; }
+
+        HashSet<string> keep = new(), remove = new();
+        if (removeMode)
+        {
+            // Satır: "kelime" ya da "kelime<TAB>dil<TAB>..." (ilk sütun kelimedir). '#' ile başlayan satırlar yorumdur.
+            remove = File.ReadLines(removeList)
+                .Where(l => l.Length > 0 && l[0] != '#')
+                .Select(l => l.Split('\t')[0].Trim().ToLowerInvariant())
+                .Where(l => l.Length > 0)
+                .ToHashSet(StringComparer.Ordinal);
+            if (remove.Count > 150_000)
+            {
+                Console.WriteLine($"Hata: kaldırma listesinde {remove.Count:N0} kelime var; bu çok fazla, yanlış dosya olabilir.");
+                return 1;
+            }
+            Console.WriteLine($"Kaldırma listesi: {remove.Count:N0} kelime (İngilizce olmadığı düşünülenler).");
+        }
+        else
+        {
+            keep = File.ReadLines(wordList).Select(l => l.Trim().ToLowerInvariant()).Where(l => l.Length > 0).ToHashSet(StringComparer.Ordinal);
+            if (keep.Count < 1000)
+            {
+                // Boş/bozuk listeyle bütün kelimeleri silmeyi engelle.
+                Console.WriteLine($"Hata: listede sadece {keep.Count} kelime var (en az 1000 olmalı). Yanlış dosya olabilir.");
+                return 1;
+            }
+            Console.WriteLine($"Kelime listesi: {keep.Count:N0} kelime.");
+        }
 
         using var conn = new SqlConnection(connectionString);
         conn.Open();
@@ -76,8 +143,8 @@ public static class WordPruner
         using (var reader = cmd.ExecuteReader())
             while (reader.Read()) protectedIds.Add(reader.GetGuid(0));
 
-        var plan = MakePlan(words, keep, protectedIds);
-        Console.WriteLine($"Toplam {plan.Total:N0} kelime · listede olduğu için kalan {plan.Kept:N0} · korunan (elle eklenen/defterde/videolu) {plan.Protected:N0} · devre dışı bırakılacak {plan.Remove.Count:N0}");
+        var plan = removeMode ? MakeRemovePlan(words, remove, protectedIds) : MakePlan(words, keep, protectedIds);
+        Console.WriteLine($"Toplam {plan.Total:N0} kelime · {(removeMode ? "kalan" : "listede olduğu için kalan")} {plan.Kept:N0} · korunan (elle eklenen/defterde/videolu) {plan.Protected:N0} · devre dışı bırakılacak {plan.Remove.Count:N0}");
 
         foreach (var name in show.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {

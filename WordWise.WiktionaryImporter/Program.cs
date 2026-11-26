@@ -10,6 +10,8 @@ if (args.Contains("--cefr-file") || args.Contains("--freq-file")) return CefrUpd
 if (args.Contains("--senses")) return SenseEnricher.Run(args);
 // Veri seti temizliği: sık kullanılan kelime listesinde olmayanları (varsayılan: deneme modu) devre dışı bırakır.
 if (args.Contains("--prune")) return WordPruner.Run(args);
+// Tüm kelimeleri dosyaya yazar (tools/find-foreign-words.py girdisi).
+if (args.Contains("--export-words")) return WordPruner.Export(args);
 
 var options = ImporterOptions.Parse(args);
 if (options is null) return 1;
