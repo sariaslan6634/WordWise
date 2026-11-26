@@ -33,9 +33,9 @@ namespace WordWise.Application.Features.Words
             {
                 var head = word[..apostrophe];
                 var tail = word[(apostrophe + 1)..];
-                Add(word.Replace("'", string.Empty));
                 if (head.EndsWith("n") && tail == "t") Add(head[..^1] == "ca" ? "can" : head[..^1]);
                 Add(head);
+                Add(word.Replace("'", string.Empty)); // en son: "I'd" → "id" (Freud), "we'll" → "well" gibi yanlış eşleşmeler öne geçmesin
                 return result;
             }
 

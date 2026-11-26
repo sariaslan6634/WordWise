@@ -39,6 +39,24 @@ namespace WordWise.WebAPI.Controllers
             Guid? userId = Guid.TryParse(claim, out var parsed) ? parsed : null;
             var clicked = WordWise.Application.Features.Words.WordForms.Clean(text);
 
+            // Kısaltma (I'd, we'll, don't, let's): açılımı ve yardımcı fiilin anlamı. "I'd" asla "id" (Freud) diye aranmaz.
+            var contraction = WordWise.Application.Features.Words.Contractions.Find(clicked);
+            if (contraction is not null)
+            {
+                var entry = await TryLookupAsync(contraction.LookupWord, userId, cancellationToken);
+                if (entry is not null)
+                {
+                    entry.FormInfo = new WordFormInfoDto
+                    {
+                        Form = contraction.Form,
+                        Base = contraction.LookupWord,
+                        Description = contraction.Description,
+                        Summary = contraction.Expansion,
+                    };
+                    return Ok(ApiResponse<WordDetailDto>.Ok(entry, "Kelime Bulundu."));
+                }
+            }
+
             // Düzensiz biçim (went → go, children → child, better → good): önce ana sözcüğün anlamı, üstüne biçim açıklaması.
             var irregular = WordWise.Application.Features.Words.IrregularForms.Find(clicked);
             if (irregular is not null)
