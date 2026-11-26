@@ -6,7 +6,7 @@ namespace WordWise.WiktionaryImporter;
 /// <summary>
 /// Veri seti temizliği: sık kullanılan İngilizce kelime listesinde olmayan kelimeleri (nadir, egzotik, başka dilden ödünç alınmış...)
 /// devre dışı bırakır (soft-delete: IsDeleted = 1; satırlar silinmez, geri alınabilir).
-/// Korunanlar: onaylı/yayındaki kelimeler, kullanıcıların defterindekiler, videosu olanlar ve onaylı video adayı olanlar.
+/// Korunanlar: Wiktionary dışından eklenenler, kullanıcıların defterindekiler, videosu olanlar ve onaylı video adayı olanlar.
 /// Kullanım: --prune --wordlist liste.txt --connection "..." [--show araba,went] [--apply]
 ///   --apply olmadan sadece rapor verir (deneme modu).
 /// </summary>
@@ -66,7 +66,9 @@ public static class WordPruner
 
         var protectedIds = new HashSet<Guid>();
         const string protectedSql =
-            "SELECT [Id] FROM [Words] WHERE [IsApproved] = 1 OR [IsPublished] = 1 " +
+            // Toplu içe aktarma (--publish) bütün kelimeleri onaylı/yayında yaptığı için bu bayraklar koruma sebebi SAYILMAZ.
+            // Korunanlar: Wiktionary dışından (elle/API ile) eklenenler, kullanıcı defterindekiler, videosu olanlar, onaylı video adayı olanlar.
+            "SELECT [Id] FROM [Words] WHERE [SourceProvider] IS NULL OR [SourceProvider] <> 'Wiktionary' " +
             "UNION SELECT [WordId] FROM [UserWords] " +
             "UNION SELECT [WordId] FROM [Videos] WHERE [IsDeleted] = 0 " +
             "UNION SELECT [WordId] FROM [VideoCandidates] WHERE [IsApproved] = 1";
@@ -75,7 +77,7 @@ public static class WordPruner
             while (reader.Read()) protectedIds.Add(reader.GetGuid(0));
 
         var plan = MakePlan(words, keep, protectedIds);
-        Console.WriteLine($"Toplam {plan.Total:N0} kelime · listede olduğu için kalan {plan.Kept:N0} · korunan (onaylı/defterde/videolu) {plan.Protected:N0} · devre dışı bırakılacak {plan.Remove.Count:N0}");
+        Console.WriteLine($"Toplam {plan.Total:N0} kelime · listede olduğu için kalan {plan.Kept:N0} · korunan (elle eklenen/defterde/videolu) {plan.Protected:N0} · devre dışı bırakılacak {plan.Remove.Count:N0}");
 
         foreach (var name in show.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
