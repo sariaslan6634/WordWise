@@ -21,7 +21,8 @@ namespace WordWise.Application.Features.Words.Queries.GetAllWords
         bool? IsApproved = null,
         CefrLevel? CefrLevel = null,
         string? PartOfSpeech = null,
-        string? Status = null
+        string? Status = null,
+        string? Category = null
         ) : IRequest<PagedResponse<WordSummaryDto>>;
     public class GetAllWordsQueryHandler(
             IWordWiseDbContext _context,
@@ -50,6 +51,10 @@ namespace WordWise.Application.Features.Words.Queries.GetAllWords
                 query = query.Where(x => x.CefrLevel == request.CefrLevel.Value);
             if (!string.IsNullOrWhiteSpace(request.PartOfSpeech))
                 query = query.Where(x => x.PartOfSpeech == request.PartOfSpeech);
+            if (!string.IsNullOrWhiteSpace(request.Category))
+                query = request.Category == "(boş)"
+                    ? query.Where(x => x.Category == null || x.Category == "")
+                    : query.Where(x => x.Category == request.Category);
 
             var totalCount = await query.CountAsync(cancellationToken);
 

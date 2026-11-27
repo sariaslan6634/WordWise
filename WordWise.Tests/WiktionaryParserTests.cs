@@ -147,3 +147,65 @@ public class ForeignWordRemovalTests
         Assert.Equal(araba, Assert.Single(plan.Remove));
     }
 }
+
+public class TopicCategoryTests
+{
+    private const string Araban =
+        """{"word": "araban", "lang_code": "en", "pos": "noun", "senses": [{"glosses": ["A polysaccharide composed of arabinose units."], "topics": ["biochemistry"]}]}""";
+
+    private const string Cell =
+        """{"word": "cell", "lang_code": "en", "pos": "noun", "senses": [{"glosses": ["A small room."]}, {"glosses": ["The basic unit of life."], "topics": ["biology"]}]}""";
+
+    private const string Tagged =
+        """{"word": "suture", "lang_code": "en", "pos": "noun", "senses": [{"glosses": ["A stitch closing a wound."], "tags": ["medicine", "transitive", "informal"]}]}""";
+
+    [Fact]
+    public void Single_technical_sense_gives_the_turkish_topic_category()
+    {
+        var entry = WiktionaryParser.ParseTopicEntry(Araban)!;
+
+        Assert.Equal(new string?[] { "biochemistry" }, entry.SenseTopics);
+        Assert.Equal("Biyokimya", TopicCategories.Decide(new[] { entry }));
+    }
+
+    [Fact]
+    public void Word_with_a_general_sense_stays_general()
+    {
+        var entry = WiktionaryParser.ParseTopicEntry(Cell)!;
+
+        Assert.Equal(2, entry.SenseTopics.Count);
+        Assert.Equal(TopicCategories.General, TopicCategories.Decide(new[] { entry }));
+    }
+
+    [Fact]
+    public void Only_known_topic_names_count_from_tags()
+    {
+        var entry = WiktionaryParser.ParseTopicEntry(Tagged)!;
+
+        Assert.Equal(new string?[] { "medicine" }, entry.SenseTopics); // transitive / informal konu değildir
+        Assert.Equal("Tıp", TopicCategories.Decide(new[] { entry }));
+    }
+
+    [Fact]
+    public void Entries_of_several_parts_of_speech_are_decided_together()
+    {
+        var noun = new TopicEntry("x", new List<string?> { "law" });
+        var verb = new TopicEntry("x", new List<string?> { "law", null });
+
+        Assert.Equal("Hukuk", TopicCategories.Decide(new[] { noun, verb })); // 2 / 3 anlam hukuk
+        Assert.Equal(TopicCategories.General, TopicCategories.Decide(Array.Empty<TopicEntry>()));
+    }
+
+    [Fact]
+    public void Unknown_topics_keep_their_capitalised_english_name()
+    {
+        Assert.Equal("Heraldryx", TopicCategories.LabelOf("heraldryx"));
+        Assert.Equal("Tarih", TopicCategories.LabelOf("history"));
+    }
+
+    [Theory]
+    [InlineData("""{"word": "chat", "lang_code": "fr", "pos": "noun", "senses": [{"glosses": ["cat"]}]}""")]
+    [InlineData("""{"word": "dogs", "lang_code": "en", "pos": "noun", "senses": [{"glosses": ["plural of dog"], "form_of": [{"word": "dog"}]}]}""")]
+    public void ParseTopicEntry_skips_non_english_and_inflection_entries(string line) =>
+        Assert.Null(WiktionaryParser.ParseTopicEntry(line));
+}

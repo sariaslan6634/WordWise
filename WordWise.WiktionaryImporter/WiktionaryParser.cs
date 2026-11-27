@@ -12,6 +12,9 @@ public sealed record ImportedWord(
     string? SynonymsJson,
     string? AntonymsJson);
 
+/// <summary>Bir girdinin kullanılabilir anlamları; her anlam için konu (örn. "biochemistry") ya da genel anlamsa null.</summary>
+public sealed record TopicEntry(string Text, List<string?> SenseTopics);
+
 public sealed record SenseMeaning(string Definition, string? Example);
 
 /// <summary>Bir kelimenin tek türdeki (fiil, edat...) anlamları ve Türkçe karşılıkları.</summary>
@@ -175,6 +178,68 @@ public static class WiktionaryParser
 
             return meanings.Count == 0 ? null : new SenseEntry(text, pos, meanings, turkish);
         }
+    }
+
+    /// <summary>
+    /// Kategori tespiti için: girdinin kullanılabilir anlamlarını ve her anlamın konusunu (biyokimya, tıp...) okur.
+    /// Konu, anlamın "topics" listesinden ya da bilinen konu adı olan "tags" etiketinden alınır.
+    /// </summary>
+    public static TopicEntry? ParseTopicEntry(string line)
+    {
+        if (!MightBeEnglish(line)) return null;
+
+        JsonDocument doc;
+        try { doc = JsonDocument.Parse(line); }
+        catch (JsonException) { return null; }
+
+        using (doc)
+        {
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object) return null;
+            if (Str(root, "lang_code") != "en") return null;
+
+            var text = Str(root, "word");
+            if (text is null || !WordRegex.IsMatch(text)) return null;
+
+            var rawPos = Str(root, "pos");
+            if (rawPos is null || !PosNames.ContainsKey(rawPos)) return null;
+
+            if (!root.TryGetProperty("senses", out var senses) || senses.ValueKind != JsonValueKind.Array) return null;
+
+            var topics = new List<string?>();
+            foreach (var sense in senses.EnumerateArray())
+            {
+                if (topics.Count >= 12) break;
+                if (sense.ValueKind != JsonValueKind.Object) continue;
+                if (sense.TryGetProperty("form_of", out _) || sense.TryGetProperty("alt_of", out _)) continue;
+                if (HasBadTag(sense)) continue;
+
+                var gloss = LastGloss(sense);
+                if (string.IsNullOrWhiteSpace(gloss) || gloss.EndsWith(':')) continue;
+                if (BadGlossStarts.Any(b => gloss.StartsWith(b, StringComparison.OrdinalIgnoreCase))) continue;
+
+                topics.Add(FirstTopic(sense));
+            }
+
+            return topics.Count == 0 ? null : new TopicEntry(text, topics);
+        }
+    }
+
+    private static string? FirstTopic(JsonElement sense)
+    {
+        foreach (var field in new[] { "topics", "tags" })
+        {
+            if (!sense.TryGetProperty(field, out var array) || array.ValueKind != JsonValueKind.Array) continue;
+            foreach (var item in array.EnumerateArray())
+            {
+                if (item.ValueKind != JsonValueKind.String) continue;
+                var value = item.GetString()?.Trim().ToLowerInvariant();
+                if (string.IsNullOrEmpty(value)) continue;
+                // "topics" listesindeki her şey konudur; "tags" içinde sadece bilinen konu adları sayılır (informal, transitive... değil).
+                if (field == "topics" || TopicCategories.IsKnownTopic(value)) return value;
+            }
+        }
+        return null;
     }
 
     public const int MaxMeaningsPerPos = 4;

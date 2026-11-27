@@ -73,7 +73,7 @@ public static class WordPruner
 
     public static int Run(string[] args)
     {
-        string wordList = "", removeList = "", connectionString = Environment.GetEnvironmentVariable("WORDWISE_CONNECTION") ?? "", show = "";
+        string wordList = "", removeList = "", categories = "", connectionString = Environment.GetEnvironmentVariable("WORDWISE_CONNECTION") ?? "", show = "";
         var apply = false;
         for (var i = 0; i < args.Length; i++)
         {
@@ -82,21 +82,41 @@ public static class WordPruner
             {
                 case "--wordlist": wordList = Next(); break;
                 case "--remove-list": removeList = Next(); break;
+                case "--categories": categories = Next(); break;
                 case "--connection": connectionString = Next(); break;
                 case "--show": show = Next(); break;
                 case "--apply": apply = true; break;
             }
         }
-        var removeMode = !string.IsNullOrWhiteSpace(removeList);
-        if (removeMode ? !File.Exists(removeList) : string.IsNullOrWhiteSpace(wordList) || !File.Exists(wordList))
+        var categoryNames = categories.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var categoryMode = categoryNames.Length > 0;
+        if (categoryNames.Any(c => string.Equals(c, TopicCategories.General, StringComparison.OrdinalIgnoreCase)))
         {
-            Console.WriteLine("Hata: --remove-list (İngilizce olmayan kelime listesi; tools/find-foreign-words.py üretir) ya da --wordlist (sadece bunlar kalsın) verin.");
+            Console.WriteLine("Hata: \"Genel\" kategorisi kaldırılamaz (kelimelerin çoğu orada).");
+            return 1;
+        }
+        var removeMode = categoryMode || !string.IsNullOrWhiteSpace(removeList);
+        if (!categoryMode && (removeMode ? !File.Exists(removeList) : string.IsNullOrWhiteSpace(wordList) || !File.Exists(wordList)))
+        {
+            Console.WriteLine("Hata: --categories \"Biyokimya,Tıp\" (bu kategorilerdeki kelimeleri kaldır), --remove-list (tools/find-foreign-words.py listesi) ya da --wordlist (sadece bunlar kalsın) verin.");
             return 1;
         }
         if (string.IsNullOrWhiteSpace(connectionString)) { Console.WriteLine("Hata: --connection verin (veya WORDWISE_CONNECTION ortam değişkenini ayarlayın)."); return 1; }
 
         HashSet<string> keep = new(), remove = new();
-        if (removeMode)
+        if (categoryMode)
+        {
+            // Kategorisi verilenlerden biri olan kelimeler kaldırma listesine alınır (korunanlar yine dokunulmaz).
+            using var categoryConn = new SqlConnection(connectionString);
+            categoryConn.Open();
+            var names = string.Join(",", categoryNames.Select((_, i) => "@c" + i));
+            using var categoryCmd = new SqlCommand($"SELECT [Text] FROM [Words] WHERE [IsDeleted] = 0 AND [Category] IN ({names})", categoryConn) { CommandTimeout = 0 };
+            for (var i = 0; i < categoryNames.Length; i++) categoryCmd.Parameters.AddWithValue("@c" + i, categoryNames[i]);
+            using var categoryReader = categoryCmd.ExecuteReader();
+            while (categoryReader.Read()) remove.Add(categoryReader.GetString(0).ToLowerInvariant());
+            Console.WriteLine($"Kategoriler ({string.Join(", ", categoryNames)}): {remove.Count:N0} kelime kaldırma listesinde.");
+        }
+        else if (removeMode)
         {
             // Satır: "kelime" ya da "kelime<TAB>dil<TAB>..." (ilk sütun kelimedir). '#' ile başlayan satırlar yorumdur.
             remove = File.ReadLines(removeList)

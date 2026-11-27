@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { ClipTicketRow, ReviewWord, LearnerClip, VideoClip, AdminUser, ApiEnvelope, AuthResponse, DashboardStats, DiscoveryRunStatus, PagedResponse, PendingContent, RemovedWord, SavedWord, UserProfile, VideoCandidate, VideoCandidateReview, WordDetail, WordSummary } from "./contracts";
+import type { ClipTicketRow, WordCategoryCount, ReviewWord, LearnerClip, VideoClip, AdminUser, ApiEnvelope, AuthResponse, DashboardStats, DiscoveryRunStatus, PagedResponse, PendingContent, RemovedWord, SavedWord, UserProfile, VideoCandidate, VideoCandidateReview, WordDetail, WordSummary } from "./contracts";
 
 export const apiBaseUrl = (process.env.WORDWISE_API_URL || "http://localhost:5271").replace(/\/$/, "");
 
@@ -38,14 +38,19 @@ export async function getAdminStats(token?: string) {
   return apiRequest<DashboardStats>("/api/AdminDashboard/stats", token);
 }
 
-export async function getAdminWords(token?: string, options: { page?: number; pageSize?: number; searchText?: string; isApproved?: boolean; cefrLevel?: string; partOfSpeech?: string; status?: string } = {}) {
+export async function getAdminWords(token?: string, options: { page?: number; pageSize?: number; searchText?: string; isApproved?: boolean; cefrLevel?: string; partOfSpeech?: string; status?: string; category?: string } = {}) {
   const params = new URLSearchParams({ page: String(options.page ?? 1), pageSize: String(options.pageSize ?? 7) });
   if (options.searchText) params.set("searchText", options.searchText);
   if (options.isApproved !== undefined) params.set("isApproved", String(options.isApproved));
   if (options.cefrLevel) params.set("cefrLevel", options.cefrLevel);
   if (options.partOfSpeech) params.set("partOfSpeech", options.partOfSpeech);
   if (options.status) params.set("status", options.status);
+  if (options.category) params.set("category", options.category);
   return apiRequest<PagedResponse<WordSummary>>(`/api/admin/AdminWord?${params}`, token);
+}
+
+export async function getAdminWordCategories(token?: string) {
+  return apiRequest<WordCategoryCount[]>("/api/admin/AdminWord/categories", token);
 }
 
 export async function getAdminUsers(token?: string) {

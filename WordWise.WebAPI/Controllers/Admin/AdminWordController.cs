@@ -12,6 +12,7 @@ using WordWise.Application.Features.Words.Commands.UpdateWord;
 using WordWise.Application.Features.Videos.Commands.FetchVideoCandidates;
 using WordWise.Application.Features.Words.Dtos;
 using WordWise.Application.Features.Words.Queries.GetAllWords;
+using WordWise.Application.Features.Words.Queries.GetWordCategories;
 using WordWise.Domain.Enums;
 
 namespace WordWise.WebAPI.Controllers.Admin
@@ -31,12 +32,22 @@ namespace WordWise.WebAPI.Controllers.Admin
             [FromQuery] CefrLevel? cefrLevel = null,
             [FromQuery] string? partOfSpeech = null,
             [FromQuery] string? status = null,
+            [FromQuery] string? category = null,
             CancellationToken cancellationToken =default)
         {
             var result = await _mediator.Send(
-                new GetAllWordsQuery(page, pageSize, searchText, isApproved, cefrLevel, partOfSpeech, status), cancellationToken);
+                new GetAllWordsQuery(page, pageSize, searchText, isApproved, cefrLevel, partOfSpeech, status, category), cancellationToken);
 
             return Ok(ApiResponse<PagedResponse<WordSummaryDto>>.Ok(result));
+        }
+
+        /// <summary>Kategoriler ve her birindeki kelime sayısı (admin kelime filtresi için).</summary>
+        [HttpGet("categories")]
+        [ProducesResponseType(typeof(ApiResponse<List<WordCategoryDto>>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> Categories(CancellationToken cancellationToken)
+        {
+            var result = await _mediator.Send(new GetWordCategoriesQuery(), cancellationToken);
+            return Ok(ApiResponse<List<WordCategoryDto>>.Ok(result));
         }
         [HttpDelete("{id:guid}")]
         [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]

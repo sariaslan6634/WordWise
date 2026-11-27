@@ -166,6 +166,12 @@ export interface VideoCandidateReview {
   word: WordDetail;
 }
 
+export interface WordCategoryCount {
+  /** Kategori adı; kategorisi olmayanlar için "(boş)". */
+  name: string;
+  count: number;
+}
+
 export interface WordSummary {
   id: string;
   text: string;
