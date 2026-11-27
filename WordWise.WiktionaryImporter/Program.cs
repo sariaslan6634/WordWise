@@ -8,7 +8,7 @@ using WordWise.WiktionaryImporter;
 if (args.Contains("--cefr-file") || args.Contains("--freq-file")) return CefrUpdater.Run(args);
 // Çok anlamlı kelimeler: Words.SensesJson'u (tüm türler/anlamlar + Türkçe karşılıklar) doldurur.
 if (args.Contains("--senses")) return SenseEnricher.Run(args);
-// Kategoriler: Words.Category'yi Wiktionary konu etiketlerinden (Biyokimya, Tıp, Hukuk... / Genel) doldurur.
+// Kategoriler: Words.Category'yi Wiktionary konu etiketlerinden (Biochemistry, Medicine, Law... / General) doldurur.
 if (args.Contains("--categorize")) return CategoryEnricher.Run(args);
 // Veri seti temizliği: sık kullanılan kelime listesinde olmayanları (varsayılan: deneme modu) devre dışı bırakır.
 if (args.Contains("--prune")) return WordPruner.Run(args);

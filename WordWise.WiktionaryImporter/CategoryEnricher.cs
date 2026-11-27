@@ -4,7 +4,7 @@ using Microsoft.Data.SqlClient;
 namespace WordWise.WiktionaryImporter;
 
 /// <summary>
-/// Words.Category alanını Wiktionary'nin konu etiketlerinden doldurur (Biyokimya, Tıp, Hukuk... ya da "Genel").
+/// Words.Category alanını Wiktionary'nin konu etiketlerinden doldurur (Biochemistry, Medicine, Law... ya da "General").
 /// Varsayılan olarak sadece Category'si boş olan kelimelere yazar (elle girilmiş kategorilere dokunmaz); --overwrite ile hepsinin üzerine yazar.
 /// Kullanım: --categorize --file raw-wiktextract-data.jsonl --connection "..." [--dry-run] [--limit N] [--overwrite]
 /// </summary>

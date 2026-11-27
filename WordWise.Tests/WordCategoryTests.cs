@@ -26,15 +26,15 @@ public class WordCategoryTests
     {
         await using var context = CreateContext();
         context.Words.AddRange(
-            Word("like", "Genel"), Word("get", "Genel"), Word("go", "Genel"),
-            Word("araban", "Biyokimya"), Word("arabanase", "Biyokimya"),
+            Word("like", "General"), Word("get", "General"), Word("go", "General"),
+            Word("araban", "Biochemistry"), Word("arabanase", "Biochemistry"),
             Word("legacy", null), Word("blank", ""),
-            Word("gone", "Genel", deleted: true));
+            Word("gone", "General", deleted: true));
         await context.SaveChangesAsync();
 
         var result = await new GetWordCategoriesQueryHandler(context).Handle(new GetWordCategoriesQuery(), default);
 
-        Assert.Equal(new[] { "Genel", "Biyokimya", "(boş)" }, result.Select(x => x.Name));
+        Assert.Equal(new[] { "General", "Biochemistry", "(none)" }, result.Select(x => x.Name));
         Assert.Equal(new[] { 3, 2, 2 }, result.Select(x => x.Count));
     }
 }

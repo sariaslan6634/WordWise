@@ -165,7 +165,7 @@ public class TopicCategoryTests
         var entry = WiktionaryParser.ParseTopicEntry(Araban)!;
 
         Assert.Equal(new string?[] { "biochemistry" }, entry.SenseTopics);
-        Assert.Equal("Biyokimya", TopicCategories.Decide(new[] { entry }));
+        Assert.Equal("Biochemistry", TopicCategories.Decide(new[] { entry }));
     }
 
     [Fact]
@@ -183,7 +183,7 @@ public class TopicCategoryTests
         var entry = WiktionaryParser.ParseTopicEntry(Tagged)!;
 
         Assert.Equal(new string?[] { "medicine" }, entry.SenseTopics); // transitive / informal konu değildir
-        Assert.Equal("Tıp", TopicCategories.Decide(new[] { entry }));
+        Assert.Equal("Medicine", TopicCategories.Decide(new[] { entry }));
     }
 
     [Fact]
@@ -192,7 +192,7 @@ public class TopicCategoryTests
         var noun = new TopicEntry("x", new List<string?> { "law" });
         var verb = new TopicEntry("x", new List<string?> { "law", null });
 
-        Assert.Equal("Hukuk", TopicCategories.Decide(new[] { noun, verb })); // 2 / 3 anlam hukuk
+        Assert.Equal("Law", TopicCategories.Decide(new[] { noun, verb })); // 2 / 3 anlam hukuk
         Assert.Equal(TopicCategories.General, TopicCategories.Decide(Array.Empty<TopicEntry>()));
     }
 
@@ -200,7 +200,7 @@ public class TopicCategoryTests
     public void Unknown_topics_keep_their_capitalised_english_name()
     {
         Assert.Equal("Heraldryx", TopicCategories.LabelOf("heraldryx"));
-        Assert.Equal("Tarih", TopicCategories.LabelOf("history"));
+        Assert.Equal("History", TopicCategories.LabelOf("history"));
     }
 
     [Theory]

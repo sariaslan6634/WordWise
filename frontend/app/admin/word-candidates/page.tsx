@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { getAdminWords } from "@/lib/server-api";
+import { categoryLabel } from "@/lib/categories";
 import { getSession } from "@/lib/session";
 import { ImportWords, ReviewWordVideosButton } from "./word-candidate-tools";
 
@@ -15,7 +16,7 @@ export default async function AdminWordCandidatesPage() {
     {!pending && <div className="preview-banner warning"><span>ⓘ</span><div><b>Aday listesi alınamadı.</b><small>API bağlantısını ve admin oturumunu kontrol et.</small></div></div>}
         <section className="candidate-list"><div className="review-group-heading"><div><span className="panel-kicker">ONAY BEKLEYENLER</span><h2>Kelime adayları</h2></div><span className="queue-count">{pending?.totalCount ?? 0}</span></div>
       {pending?.items.length === 0 && <p className="pending-review-empty">Bekleyen kelime adayı yok. Yukarıdan kelime içe aktarabilirsin.</p>}
-      {pending?.items.map((word) => <article className="review-item pending-word-item" key={word.id}><span className="word-initial hue-0">{word.text.slice(0,1).toUpperCase()}</span><div><h3>{word.text}</h3><small>{word.partOfSpeech || "Kelime"} · {word.category || "Genel"}</small></div><p>{word.definition}</p><ReviewWordVideosButton id={word.id} wordText={word.text}/></article>)}
+      {pending?.items.map((word) => <article className="review-item pending-word-item" key={word.id}><span className="word-initial hue-0">{word.text.slice(0,1).toUpperCase()}</span><div><h3>{word.text}</h3><small>{word.partOfSpeech || "Kelime"} · {categoryLabel(word.category)}</small></div><p>{word.definition}</p><ReviewWordVideosButton id={word.id} wordText={word.text}/></article>)}
     </section>
   </div>;
 }

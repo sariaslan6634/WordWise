@@ -92,13 +92,13 @@ public static class WordPruner
         var categoryMode = categoryNames.Length > 0;
         if (categoryNames.Any(c => string.Equals(c, TopicCategories.General, StringComparison.OrdinalIgnoreCase)))
         {
-            Console.WriteLine("Hata: \"Genel\" kategorisi kaldırılamaz (kelimelerin çoğu orada).");
+            Console.WriteLine("Hata: \"General\" kategorisi kaldırılamaz (kelimelerin çoğu orada).");
             return 1;
         }
         var removeMode = categoryMode || !string.IsNullOrWhiteSpace(removeList);
         if (!categoryMode && (removeMode ? !File.Exists(removeList) : string.IsNullOrWhiteSpace(wordList) || !File.Exists(wordList)))
         {
-            Console.WriteLine("Hata: --categories \"Biyokimya,Tıp\" (bu kategorilerdeki kelimeleri kaldır), --remove-list (tools/find-foreign-words.py listesi) ya da --wordlist (sadece bunlar kalsın) verin.");
+            Console.WriteLine("Hata: --categories \"Biochemistry,Medicine\" (bu kategorilerdeki kelimeleri kaldır), --remove-list (tools/find-foreign-words.py listesi) ya da --wordlist (sadece bunlar kalsın) verin.");
             return 1;
         }
         if (string.IsNullOrWhiteSpace(connectionString)) { Console.WriteLine("Hata: --connection verin (veya WORDWISE_CONNECTION ortam değişkenini ayarlayın)."); return 1; }

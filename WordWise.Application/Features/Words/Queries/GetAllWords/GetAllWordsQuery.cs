@@ -52,7 +52,7 @@ namespace WordWise.Application.Features.Words.Queries.GetAllWords
             if (!string.IsNullOrWhiteSpace(request.PartOfSpeech))
                 query = query.Where(x => x.PartOfSpeech == request.PartOfSpeech);
             if (!string.IsNullOrWhiteSpace(request.Category))
-                query = request.Category == "(boş)"
+                query = request.Category == "(none)"
                     ? query.Where(x => x.Category == null || x.Category == "")
                     : query.Where(x => x.Category == request.Category);
 
