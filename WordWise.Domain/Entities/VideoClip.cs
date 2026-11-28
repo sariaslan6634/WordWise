@@ -38,6 +38,9 @@ namespace WordWise.Domain.Entities
 
         public bool IsRejected { get; set; } = false;
 
+        /// <summary>Videonun konuşma dili kontrol edildi (İngilizce konuşulduğu doğrulandı ya da klip pasife alındı). Boşsa admin "Kontrol et" butonuyla taranır.</summary>
+        public DateTime? LanguageCheckedAt { get; set; }
+
         public ClipQcStatus QcStatus { get; set; } = ClipQcStatus.Pending;
 
         /// <summary>Uygun değilse nedenler (satır satır).</summary>

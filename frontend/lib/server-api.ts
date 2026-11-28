@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { ClipTicketRow, WordCategoryCount, ReviewWord, LearnerClip, VideoClip, AdminUser, ApiEnvelope, AuthResponse, DashboardStats, DiscoveryRunStatus, PagedResponse, PendingContent, RemovedWord, SavedWord, UserProfile, VideoCandidate, VideoCandidateReview, WordDetail, WordSummary } from "./contracts";
+import type { ClipTicketRow, LanguageCheckStatus, WordCategoryCount, ReviewWord, LearnerClip, VideoClip, AdminUser, ApiEnvelope, AuthResponse, DashboardStats, DiscoveryRunStatus, PagedResponse, PendingContent, RemovedWord, SavedWord, UserProfile, VideoCandidate, VideoCandidateReview, WordDetail, WordSummary } from "./contracts";
 
 export const apiBaseUrl = (process.env.WORDWISE_API_URL || "http://localhost:5271").replace(/\/$/, "");
 
@@ -71,6 +71,10 @@ export async function getLearnerClips(token?: string, count = 20, savedOnly = fa
 
 export async function getSavedClips(token?: string) {
   return apiRequest<LearnerClip[]>("/api/Clips/saved", token);
+}
+
+export async function getAdminLanguageCheckStatus(token?: string) {
+  return apiRequest<LanguageCheckStatus>("/api/AdminVideo/clips/language-check/status", token);
 }
 
 export async function getAdminClips(token?: string) {

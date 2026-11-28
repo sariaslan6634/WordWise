@@ -106,6 +106,7 @@ namespace WordWise.Application.Features.Clips.Services
                     // Kelime zamanları tahmin edilen klipler kayabildiği için (istenirse) otomatik yayınlanmaz; admin onayı bekler.
                     IsPublished = autoPublish && qc.Passed && (!requireRealTimings || clip.TimingsReal),
                     HasBurnedInCaptions = burnedIn,
+                    LanguageCheckedAt = DateTime.UtcNow, // üretimde LanguageGuard'dan geçti (ASR dili dahil)
                     QcReasons = qc.Reasons.Count > 0 ? string.Join("\n", qc.Reasons) : null,
                     QcWarnings = qc.Warnings.Count > 0 ? string.Join("\n", qc.Warnings) : null,
                 };

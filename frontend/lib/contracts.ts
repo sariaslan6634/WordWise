@@ -293,3 +293,9 @@ export interface UserNotification {
   isRead: boolean;
   createdAt: string;
 }
+
+/** Admin "Kontrol et" (klip dil kontrolü) durumu: pendingVideos 0 ise buton pasif. */
+export interface LanguageCheckStatus { pendingVideos: number; pendingClips: number; totalVideos: number }
+export interface FlaggedVideo { youtubeId: string; title?: string | null; reason: string; clipCount: number }
+export interface LanguageCheckResult { checkedVideos: number; unverifiedVideos: number; flaggedVideos: number; clipsDeactivated: number; remainingVideos: number; flagged: FlaggedVideo[] }
+

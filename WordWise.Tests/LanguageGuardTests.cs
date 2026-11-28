@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using WordWise.Application.Common.Exceptions;
 using WordWise.Application.Common.Interfaces;
-using WordWise.Application.Features.Clips.Commands.RecheckLanguage;
+using WordWise.Application.Features.Clips.Commands.CheckLanguage;
 using WordWise.Application.Features.Clips.Models;
 using WordWise.Application.Features.Clips.Services;
 using WordWise.Application.Features.Tickets.Commands.MarkNotificationsRead;
@@ -193,7 +193,7 @@ public class LanguageGuardTests
         Assert.False((await context.UserNotifications.FindAsync(foreign.Id))!.IsRead);
     }
 
-    // ---- mevcut klipleri yeniden tarama ----
+    // ---- "Kontrol et" butonu: mevcut klipleri 50'şer video tarama ----
 
     private sealed class PerVideoDetails(Dictionary<string, VideoDetails> map) : IVideoDetailsService
     {
@@ -201,11 +201,15 @@ public class LanguageGuardTests
             Task.FromResult(map.TryGetValue(youtubeId, out var d) ? d : null);
     }
 
+    private static VideoClip Clip(string id, bool published = true) =>
+        new() { YoutubeId = id, StartSec = 1, EndSec = 4, Text = "Daddy is the best cook.", IsPublished = published };
+
+    private static string Id(int i) => $"vid{i:D8}"; // 11 karakter
+
     [Fact]
-    public async Task Recheck_reports_first_and_deactivates_only_non_english_videos_when_applied()
+    public async Task Check_deactivates_only_non_english_videos_and_marks_everything_it_scanned()
     {
         await using var context = CreateContext();
-        VideoClip Clip(string id) => new() { YoutubeId = id, StartSec = 1, EndSec = 4, Text = "Daddy is the best cook.", IsPublished = true };
         context.VideoClips.AddRange(Clip("englishvid1"), Clip("filipinovi1"), Clip("filipinovi1"));
         await context.SaveChangesAsync();
         var details = new PerVideoDetails(new()
@@ -213,19 +217,123 @@ public class LanguageGuardTests
             ["englishvid1"] = Details(audio: "en") with { YoutubeId = "englishvid1" },
             ["filipinovi1"] = Details(audio: "tl") with { YoutubeId = "filipinovi1" },
         });
-        var handler = new RecheckClipLanguagesCommandHandler(context, details);
+        var handler = new CheckClipLanguagesCommandHandler(context, details);
 
-        var report = await handler.Handle(new RecheckClipLanguagesCommand(Apply: false), default);
-        Assert.Equal(2, report.Checked);
-        Assert.Single(report.Flagged);
-        Assert.Equal("filipinovi1", report.Flagged[0].YoutubeId);
-        Assert.Equal(2, report.Flagged[0].ClipCount);
-        Assert.All(await context.VideoClips.ToListAsync(), c => Assert.True(c.IsPublished && !c.IsRejected)); // rapor modunda dokunulmaz
+        var result = await handler.Handle(new CheckClipLanguagesCommand(), default);
 
-        var applied = await handler.Handle(new RecheckClipLanguagesCommand(Apply: true), default);
-        Assert.Equal(2, applied.ClipsDeactivated);
+        Assert.Equal(2, result.CheckedVideos);
+        Assert.Equal(1, result.FlaggedVideos);
+        Assert.Equal(2, result.ClipsDeactivated);
+        Assert.Equal(0, result.RemainingVideos);
+        Assert.Equal("filipinovi1", result.Flagged[0].YoutubeId);
         var clips = await context.VideoClips.ToListAsync();
         Assert.All(clips.Where(c => c.YoutubeId == "filipinovi1"), c => Assert.True(c.IsRejected && !c.IsPublished));
         Assert.All(clips.Where(c => c.YoutubeId == "englishvid1"), c => Assert.True(c.IsPublished && !c.IsRejected));
+        Assert.All(clips, c => Assert.NotNull(c.LanguageCheckedAt));
+    }
+
+    [Fact]
+    public async Task Each_click_scans_the_next_50_videos_and_never_rescans_checked_ones()
+    {
+        await using var context = CreateContext();
+        var map = new Dictionary<string, VideoDetails>();
+        for (var i = 0; i < 120; i++)
+        {
+            context.VideoClips.Add(Clip(Id(i)));
+            map[Id(i)] = Details(audio: "en") with { YoutubeId = Id(i) };
+        }
+        await context.SaveChangesAsync();
+        var handler = new CheckClipLanguagesCommandHandler(context, new PerVideoDetails(map));
+        var status = new GetLanguageCheckStatusQueryHandler(context);
+
+        Assert.Equal(120, (await status.Handle(new GetLanguageCheckStatusQuery(), default)).PendingVideos);
+
+        var first = await handler.Handle(new CheckClipLanguagesCommand(), default);
+        Assert.Equal(50, first.CheckedVideos);
+        Assert.Equal(70, first.RemainingVideos);
+        var firstIds = (await context.VideoClips.Where(c => c.LanguageCheckedAt != null).Select(c => c.YoutubeId).ToListAsync()).ToHashSet();
+        Assert.Equal(50, firstIds.Count);
+
+        var second = await handler.Handle(new CheckClipLanguagesCommand(), default);
+        Assert.Equal(50, second.CheckedVideos);
+        Assert.Equal(20, second.RemainingVideos);
+        var secondIds = (await context.VideoClips.Where(c => c.LanguageCheckedAt != null).Select(c => c.YoutubeId).ToListAsync()).ToHashSet();
+        Assert.Equal(100, secondIds.Count);
+        Assert.True(firstIds.IsSubsetOf(secondIds));
+
+        var third = await handler.Handle(new CheckClipLanguagesCommand(), default);
+        Assert.Equal(20, third.CheckedVideos);
+        Assert.Equal(0, third.RemainingVideos);
+        Assert.Equal(0, (await status.Handle(new GetLanguageCheckStatusQuery(), default)).PendingVideos); // buton pasif
+
+        var empty = await handler.Handle(new CheckClipLanguagesCommand(), default);
+        Assert.Equal(0, empty.CheckedVideos);
+    }
+
+    [Fact]
+    public async Task Only_newly_added_clips_are_scanned_after_a_finished_check()
+    {
+        await using var context = CreateContext();
+        context.VideoClips.Add(Clip("oldvideo001"));
+        await context.SaveChangesAsync();
+        var map = new Dictionary<string, VideoDetails>
+        {
+            ["oldvideo001"] = Details(audio: "en") with { YoutubeId = "oldvideo001" },
+            ["newvideo001"] = Details(audio: "es") with { YoutubeId = "newvideo001" },
+        };
+        var handler = new CheckClipLanguagesCommandHandler(context, new PerVideoDetails(map));
+        await handler.Handle(new CheckClipLanguagesCommand(), default);
+
+        context.VideoClips.Add(Clip("newvideo001"));
+        await context.SaveChangesAsync();
+        var status = await new GetLanguageCheckStatusQueryHandler(context).Handle(new GetLanguageCheckStatusQuery(), default);
+        Assert.Equal(1, status.PendingVideos); // sadece yeni eklenen
+
+        var result = await handler.Handle(new CheckClipLanguagesCommand(), default);
+        Assert.Equal(1, result.CheckedVideos);
+        Assert.Equal("newvideo001", result.Flagged.Single().YoutubeId);
+    }
+
+    [Fact]
+    public async Task Rejected_clips_are_skipped_and_an_unreachable_youtube_marks_nothing()
+    {
+        await using var context = CreateContext();
+        var rejected = Clip("rejectedvid", published: false);
+        rejected.IsRejected = true;
+        context.VideoClips.AddRange(rejected, Clip("unreachable1"));
+        await context.SaveChangesAsync();
+        var handler = new CheckClipLanguagesCommandHandler(context, new PerVideoDetails(new())); // hiçbir videoya ulaşılamıyor
+
+        await Assert.ThrowsAsync<BusinessException>(() => handler.Handle(new CheckClipLanguagesCommand(), default));
+
+        var status = await new GetLanguageCheckStatusQueryHandler(context).Handle(new GetLanguageCheckStatusQuery(), default);
+        Assert.Equal(1, status.PendingVideos); // reddedilen sayılmaz, ulaşılamayan işaretlenmedi
+        Assert.All(await context.VideoClips.ToListAsync(), c => Assert.Null(c.LanguageCheckedAt));
+    }
+
+    [Fact]
+    public async Task Videos_that_cannot_be_verified_are_marked_so_they_do_not_block_the_queue()
+    {
+        await using var context = CreateContext();
+        context.VideoClips.AddRange(Clip("deletedvid01"), Clip("englishvid1"));
+        await context.SaveChangesAsync();
+        var map = new Dictionary<string, VideoDetails> { ["englishvid1"] = Details(audio: "en") with { YoutubeId = "englishvid1" } };
+        var handler = new CheckClipLanguagesCommandHandler(context, new PerVideoDetails(map));
+
+        var result = await handler.Handle(new CheckClipLanguagesCommand(), default);
+
+        Assert.Equal(1, result.UnverifiedVideos);
+        Assert.Equal(0, result.RemainingVideos);
+        Assert.All(await context.VideoClips.ToListAsync(), c => Assert.False(c.IsRejected)); // doğrulanamayan pasife alınmaz
+    }
+
+    [Fact]
+    public async Task Clips_generated_by_the_generator_are_already_marked_as_checked()
+    {
+        await using var context = CreateContext();
+        var generator = new ClipGenerator(context, new FakeCaptions(GoodTrack(spoken: "en")), new FakeDetails(Details(audio: "en")));
+        await generator.GenerateAsync("abcdefghijk", null, default);
+
+        Assert.All(await context.VideoClips.ToListAsync(), c => Assert.NotNull(c.LanguageCheckedAt));
     }
 }

@@ -6,7 +6,7 @@ using System.Security.Claims;
 using WordWise.Application.Common.Models;
 using WordWise.Application.Features.Clips.Commands.GenerateClips;
 using WordWise.Application.Features.Clips.Commands.ReviewClip;
-using WordWise.Application.Features.Clips.Commands.RecheckLanguage;
+using WordWise.Application.Features.Clips.Commands.CheckLanguage;
 using WordWise.Application.Features.Clips.Commands.RunDiscovery;
 using WordWise.Application.Features.Clips.Models;
 using WordWise.Application.Features.Clips.Services;
@@ -101,15 +101,23 @@ namespace WordWise.WebAPI.Controllers.Admin
             return Ok(ApiResponse<List<VideoClipDto>>.Ok(clips));
         }
 
-        /// <summary>Mevcut kliplerin videolarını dil bekçisinden geçirir (İngilizce konuşulmayanları bulur). apply=true ise o klipleri pasife alır; her çağrıda en çok 50 video taranır (skip ile devam).</summary>
-        [HttpPost("clips/recheck-language")]
-        [ProducesResponseType(typeof(ApiResponse<RecheckLanguageResult>), StatusCodes.Status200OK)]
-        public async Task<IActionResult> RecheckClipLanguages(
-            [FromQuery] int skip = 0, [FromQuery] int take = 25, [FromQuery] bool apply = false, CancellationToken cancellationToken = default)
+        /// <summary>Dil kontrolü durumu: henüz kontrol edilmemiş video sayısı (0 ise "Kontrol et" butonu pasif).</summary>
+        [HttpGet("clips/language-check/status")]
+        [ProducesResponseType(typeof(ApiResponse<LanguageCheckStatusDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> LanguageCheckStatus(CancellationToken cancellationToken)
         {
-            var result = await _mediator.Send(new RecheckClipLanguagesCommand(skip, take, apply), cancellationToken);
-            return Ok(ApiResponse<RecheckLanguageResult>.Ok(result,
-                $"{result.Checked}/{result.TotalVideos} video tarandı, {result.FlaggedVideos} İngilizce değil" + (apply ? $", {result.ClipsDeactivated} klip pasife alındı." : " (rapor; apply=true ile pasife alınır).")));
+            var result = await _mediator.Send(new GetLanguageCheckStatusQuery(), cancellationToken);
+            return Ok(ApiResponse<LanguageCheckStatusDto>.Ok(result));
+        }
+
+        /// <summary>Kontrol edilmemiş ilk 50 videonun klip dilini kontrol eder; İngilizce olmayanları pasife alır. Her tıklamada sıradaki 50 video alınır.</summary>
+        [HttpPost("clips/language-check")]
+        [ProducesResponseType(typeof(ApiResponse<LanguageCheckResultDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> CheckClipLanguages(CancellationToken cancellationToken)
+        {
+            var result = await _mediator.Send(new CheckClipLanguagesCommand(), cancellationToken);
+            return Ok(ApiResponse<LanguageCheckResultDto>.Ok(result,
+                $"{result.CheckedVideos} video kontrol edildi, {result.FlaggedVideos} video İngilizce değil ({result.ClipsDeactivated} klip pasife alındı), {result.RemainingVideos} video kaldı."));
         }
 
         [HttpPost("clips/{clipId:guid}/publish")]
