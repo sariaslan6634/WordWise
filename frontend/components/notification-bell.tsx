@@ -93,9 +93,9 @@ export default function NotificationBell() {
       <div className="notify-head"><strong>Bildirimler</strong>{unreadCount > 0 && <button type="button" onClick={markAllRead}>Hepsi Okundu</button>}</div>
       {due.length === 0 && messages.length === 0 && <p className="notify-empty">Yeni bildirim yok.</p>}
       <ul>{messages.map((item) => <li key={item.id} className={item.isRead ? "is-read" : ""}>
-        <div className="notify-message" role="button" tabIndex={0} onClick={() => markMessageRead(item)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); markMessageRead(item); } }}><strong>{item.title}</strong><span>{item.message}</span></div>
+        <div className="notify-message" role="button" tabIndex={0} onClick={() => markMessageRead(item)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); markMessageRead(item); } }}><strong>{item.title}</strong><span>{item.message}</span><small className="notify-state">{item.isRead ? "✓ Okundu" : "● Yeni"}</small></div>
       </li>)}{due.map((item) => <li key={keyOf(item)} className={dismissed.includes(keyOf(item)) ? "is-read" : ""}>
-        <Link href="/learn/words" onClick={() => { markWordRead(item); setOpen(false); }}><strong>{item.text}</strong> kelimesinin kalıcı silinmesine <b>{timeLeft(item.expiresAt, now)}</b> kaldı. Geri almak için tıkla.</Link>
+        <Link href="/learn/words" onClick={() => { markWordRead(item); setOpen(false); }}><strong>{item.text}</strong> kelimesinin kalıcı silinmesine <b>{timeLeft(item.expiresAt, now)}</b> kaldı. Geri almak için tıkla.<small className="notify-state">{dismissed.includes(keyOf(item)) ? "✓ Okundu" : "● Yeni"}</small></Link>
       </li>)}</ul>
     </div>}
   </div>;

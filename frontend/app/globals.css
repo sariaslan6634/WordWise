@@ -249,9 +249,11 @@ html:has(.saved-clips-page){scrollbar-gutter:stable}
 .word-sense-group ol{margin:0;padding-left:20px;display:grid;gap:8px}
 .word-sense-group li{font-size:15px;line-height:1.5}
 .word-sense-group li em{display:block;margin-top:2px;color:#a9b8ad;font-size:13px}
-.notify-panel li:not(.is-read) a,.notify-panel li:not(.is-read) .notify-message{background:rgba(54,211,124,.14);box-shadow:inset 3px 0 0 var(--green)}
-.notify-panel li.is-read a,.notify-panel li.is-read .notify-message{background:transparent;box-shadow:none;opacity:.6}
+.notify-panel li:not(.is-read) a,.notify-panel li:not(.is-read) .notify-message{background:rgba(201,240,107,.16);box-shadow:inset 4px 0 0 var(--green)}
+.notify-panel li.is-read a,.notify-panel li.is-read .notify-message{background:transparent;box-shadow:none;border:1px solid var(--line);opacity:.55}
+.notify-panel li a,.notify-panel li .notify-message{transition:background .2s,opacity .2s}
 .notify-panel li .notify-message{cursor:pointer}.notify-panel li.is-read .notify-message{cursor:default}
+.notify-state{display:block;margin-top:4px;font-size:11px;font-weight:700;color:var(--green)}.notify-panel li.is-read .notify-state{color:var(--muted);font-weight:500}
 .language-check{display:grid;gap:6px;justify-items:start;margin:0 0 16px}.language-check small{font-size:12px;color:#7c8a80;max-width:640px}.language-check-ok{color:#9fd8b5!important}.language-check-error{color:#ff8e8e!important}
 .language-check-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-width:640px;width:100%}.language-check-list li{display:grid;gap:2px;padding:8px 10px;border-radius:10px;background:#18221c;font-size:13px}.language-check-list a{color:var(--green)}.language-check-list span{color:#d6ddd8;font-size:12px}
 
