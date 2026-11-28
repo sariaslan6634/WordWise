@@ -70,18 +70,32 @@ export default function NotificationBell() {
     }
   }
 
+  function markMessageRead(item: UserNotification) {
+    if (item.isRead) return;
+    setMessages((current) => current.map((message) => message.id === item.id ? { ...message, isRead: true } : message));
+    fetch(`/api/backend/api/Notifications/${item.id}/read`, { method: "POST" }).catch(() => { /* sonraki turda tekrar okunur */ });
+  }
+
+  function markWordRead(item: RemovedWord) {
+    const key = keyOf(item);
+    if (dismissed.includes(key)) return;
+    const next = [...dismissed, key];
+    setDismissed(next);
+    writeDismissed(next);
+  }
+
   return <div className="notify" ref={box}>
     <button type="button" className="notify-button" aria-label={unreadCount ? `${unreadCount} yeni bildirim` : "Bildirimler"} aria-expanded={open} onClick={() => setOpen((value) => !value)}>
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg>
       {unreadCount > 0 && <span className="notify-badge">{unreadCount}</span>}
     </button>
     {open && <div className="notify-panel" role="dialog" aria-label="Bildirimler">
-      <div className="notify-head"><strong>Bildirimler</strong>{unreadCount > 0 && <button type="button" onClick={markAllRead}>Okundu say</button>}</div>
+      <div className="notify-head"><strong>Bildirimler</strong>{unreadCount > 0 && <button type="button" onClick={markAllRead}>Hepsi Okundu</button>}</div>
       {due.length === 0 && messages.length === 0 && <p className="notify-empty">Yeni bildirim yok.</p>}
       <ul>{messages.map((item) => <li key={item.id} className={item.isRead ? "is-read" : ""}>
-        <div className="notify-message"><strong>{item.title}</strong><span>{item.message}</span></div>
+        <div className="notify-message" role="button" tabIndex={0} onClick={() => markMessageRead(item)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); markMessageRead(item); } }}><strong>{item.title}</strong><span>{item.message}</span></div>
       </li>)}{due.map((item) => <li key={keyOf(item)} className={dismissed.includes(keyOf(item)) ? "is-read" : ""}>
-        <Link href="/learn/words" onClick={() => setOpen(false)}><strong>{item.text}</strong> kelimesinin kalıcı silinmesine <b>{timeLeft(item.expiresAt, now)}</b> kaldı. Geri almak için tıkla.</Link>
+        <Link href="/learn/words" onClick={() => { markWordRead(item); setOpen(false); }}><strong>{item.text}</strong> kelimesinin kalıcı silinmesine <b>{timeLeft(item.expiresAt, now)}</b> kaldı. Geri almak için tıkla.</Link>
       </li>)}</ul>
     </div>}
   </div>;

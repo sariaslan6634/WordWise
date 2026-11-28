@@ -6,6 +6,7 @@ using System.Security.Claims;
 using WordWise.Application.Common.Models;
 using WordWise.Application.Features.Clips.Commands.GenerateClips;
 using WordWise.Application.Features.Clips.Commands.ReviewClip;
+using WordWise.Application.Features.Clips.Commands.RecheckLanguage;
 using WordWise.Application.Features.Clips.Commands.RunDiscovery;
 using WordWise.Application.Features.Clips.Models;
 using WordWise.Application.Features.Clips.Services;
@@ -98,6 +99,17 @@ namespace WordWise.WebAPI.Controllers.Admin
         {
             var clips = await _mediator.Send(new GetRecentClipsQuery(), cancellationToken);
             return Ok(ApiResponse<List<VideoClipDto>>.Ok(clips));
+        }
+
+        /// <summary>Mevcut kliplerin videolarını dil bekçisinden geçirir (İngilizce konuşulmayanları bulur). apply=true ise o klipleri pasife alır; her çağrıda en çok 50 video taranır (skip ile devam).</summary>
+        [HttpPost("clips/recheck-language")]
+        [ProducesResponseType(typeof(ApiResponse<RecheckLanguageResult>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> RecheckClipLanguages(
+            [FromQuery] int skip = 0, [FromQuery] int take = 25, [FromQuery] bool apply = false, CancellationToken cancellationToken = default)
+        {
+            var result = await _mediator.Send(new RecheckClipLanguagesCommand(skip, take, apply), cancellationToken);
+            return Ok(ApiResponse<RecheckLanguageResult>.Ok(result,
+                $"{result.Checked}/{result.TotalVideos} video tarandı, {result.FlaggedVideos} İngilizce değil" + (apply ? $", {result.ClipsDeactivated} klip pasife alındı." : " (rapor; apply=true ile pasife alınır).")));
         }
 
         [HttpPost("clips/{clipId:guid}/publish")]

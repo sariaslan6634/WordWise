@@ -145,7 +145,10 @@ namespace WordWise.Infrastructure.Services
                 Str(content, "definition") ?? "sd",
                 embeddable,
                 Str(status, "privacyStatus") ?? "unknown",
-                ageRestricted);
+                ageRestricted,
+                MaxHeight: null,
+                AudioLanguage: Str(snippet, "defaultAudioLanguage"),
+                DefaultLanguage: Str(snippet, "defaultLanguage"));
         }
     }
 }

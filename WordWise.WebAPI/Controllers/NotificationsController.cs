@@ -25,6 +25,14 @@ namespace WordWise.WebAPI.Controllers
             return Ok(ApiResponse<List<UserNotificationDto>>.Ok(result));
         }
 
+        [HttpPost("{id:guid}/read")]
+        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> ReadOne(Guid id, CancellationToken cancellationToken)
+        {
+            await _mediator.Send(new MarkNotificationsReadCommand(UserId, id), cancellationToken);
+            return Ok(ApiResponse.OkNoData("Bildirim okundu olarak işaretlendi."));
+        }
+
         [HttpPost("read-all")]
         [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
         public async Task<IActionResult> ReadAll(CancellationToken cancellationToken)

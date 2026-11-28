@@ -20,7 +20,7 @@ namespace WordWise.Infrastructure.Services
                       "?part=snippet&type=video" +
                       $"&q={Uri.EscapeDataString(query)}" +
                       $"&maxResults={Math.Clamp(maxResults, 1, 50)}" +
-                      "&relevanceLanguage=en&videoCaption=closedCaption&videoEmbeddable=true&safeSearch=strict" +
+                      "&relevanceLanguage=en&regionCode=US&videoCaption=closedCaption&videoEmbeddable=true&safeSearch=strict" +
                       $"&videoDuration={duration}" +
                       $"&key={_options.Value.ApiKey}";
 

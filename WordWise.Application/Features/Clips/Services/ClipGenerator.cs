@@ -39,6 +39,13 @@ namespace WordWise.Application.Features.Clips.Services
             return value.Length > max ? value[..max] : value;
         }
 
+        private void ThrowIfNotEnglish(LanguageVerdict verdict, string youtubeId)
+        {
+            if (verdict.IsEnglish) return;
+            _logger?.LogInformation("[Klip] {VideoId}: İngilizce konuşma yok, atlandı. {Reason}", youtubeId, verdict.Reason);
+            throw new BusinessException($"Video atlandı: {verdict.Reason}");
+        }
+
         public async Task<List<VideoClipDto>> GenerateAsync(
             string youtubeId, Guid? candidateId, CancellationToken cancellationToken, bool autoPublish = false, bool requireRealTimings = false,
             ClipSelectorOptions? options = null, int? maxVideoSeconds = null)
@@ -53,6 +60,7 @@ namespace WordWise.Application.Features.Clips.Services
                     ?? throw new BusinessException(NoVideoInfo);
                 if (details.DurationSeconds > maxVideoSeconds.Value)
                     throw new BusinessException($"Videonun tamamı en fazla {maxVideoSeconds.Value / 60} dakikalık videolar için alınabilir. Daha kısa bir video seç ya da \"Otomatik klip al\" seçeneğini kullan.");
+                ThrowIfNotEnglish(LanguageGuard.CheckMetadata(details), youtubeId);
             }
 
             var track = await _captionService.GetCaptionsAsync(youtubeId, cancellationToken);
@@ -61,6 +69,9 @@ namespace WordWise.Application.Features.Clips.Services
 
             details ??= await _detailsService.GetVideoDetailsAsync(youtubeId, cancellationToken)
                 ?? throw new BusinessException(NoVideoInfo);
+
+            // Altyazı İngilizce olsa bile konuşma Filipince/İspanyolca vb. olabilir (çeviri altyazılı videolar); o videolardan klip üretilmez.
+            ThrowIfNotEnglish(LanguageGuard.Check(details, track), youtubeId);
 
             var stats = new ClipSelectionStats();
             var picked = ClipSelector.Select(track.Lines, options, details.DurationSeconds, track.TimedWords, stats);
