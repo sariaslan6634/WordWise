@@ -19,6 +19,9 @@ namespace WordWise.Application.Features.Clips.Dtos
         public string? SourceTitle { get; set; }
         public string? SourceChannel { get; set; }
 
+        /// <summary>Kelimeye göre aranan kliplerde cümlede geçen biçim (anything, went...); arayüz vurgular. Diğer listelerde null.</summary>
+        public string? MatchedWord { get; set; }
+
         /// <summary>Kullanıcı bu klibi kaydetmiş mi?</summary>
         public bool IsSaved { get; set; }
 

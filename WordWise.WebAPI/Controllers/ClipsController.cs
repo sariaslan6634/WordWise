@@ -7,6 +7,7 @@ using WordWise.Application.Common.Models;
 using WordWise.Application.Features.Clips.Commands.ReportClip;
 using WordWise.Application.Features.Clips.Dtos;
 using WordWise.Application.Features.Clips.Commands.SaveClip;
+using WordWise.Application.Features.Clips.Queries.GetClipsByWord;
 using WordWise.Application.Features.Clips.Queries.GetClipsFromVideo;
 using WordWise.Application.Features.Clips.Queries.GetLearnerClips;
 using WordWise.Application.Features.Clips.Queries.GetSavedClips;
@@ -27,6 +28,16 @@ namespace WordWise.WebAPI.Controllers
         public async Task<IActionResult> GetClips([FromQuery] int count = 20, [FromQuery] bool savedOnly = false, [FromQuery] bool excludeBurnedIn = false, CancellationToken cancellationToken = default)
         {
             var clips = await _mediator.Send(new GetLearnerClipsQuery(CurrentUserId, count, savedOnly, excludeBurnedIn), cancellationToken);
+            await _backfiller.FillAsync(clips, cancellationToken);
+            return Ok(ApiResponse<List<LearnerClipDto>>.Ok(clips));
+        }
+
+        /// <summary>Bir kelimenin (çekimleriyle) geçtiği yayındaki klipler: kelime sayfasındaki "klip örnekleri".</summary>
+        [HttpGet("by-word")]
+        [ProducesResponseType(typeof(ApiResponse<List<LearnerClipDto>>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetClipsByWord([FromQuery] string text, [FromQuery] int count = GetClipsByWordQuery.DefaultCount, CancellationToken cancellationToken = default)
+        {
+            var clips = await _mediator.Send(new GetClipsByWordQuery(CurrentUserId, text ?? string.Empty, count), cancellationToken);
             await _backfiller.FillAsync(clips, cancellationToken);
             return Ok(ApiResponse<List<LearnerClipDto>>.Ok(clips));
         }

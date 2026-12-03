@@ -256,4 +256,11 @@ html:has(.saved-clips-page){scrollbar-gutter:stable}
 .notify-state{display:block;margin-top:4px;font-size:11px;font-weight:700;color:var(--green)}.notify-panel li.is-read .notify-state{color:var(--muted);font-weight:500}
 .language-check{display:grid;gap:6px;justify-items:start;margin:0 0 16px}.language-check small{font-size:12px;color:#7c8a80;max-width:640px}.language-check-ok{color:#9fd8b5!important}.language-check-error{color:#ff8e8e!important}
 .language-check-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-width:640px;width:100%}.language-check-list li{display:grid;gap:2px;padding:8px 10px;border-radius:10px;background:#18221c;font-size:13px}.language-check-list a{color:var(--green)}.language-check-list span{color:#d6ddd8;font-size:12px}
+.word-clips{display:grid;gap:12px}.word-clips .word-learning-section-heading small{color:var(--muted);font-size:12px}
+.word-clips-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.word-clip{display:grid;gap:8px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:#121a15}.word-clip.open{border-color:var(--green)}
+.word-clip-text{margin:0;font-size:17px;line-height:1.55}.word-clip-text mark{background:rgba(201,240,107,.22);color:var(--green);padding:0 3px;border-radius:5px;font-weight:700}
+.word-clip-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12px;color:var(--muted)}.word-clip-meta span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.word-clip-play,.word-clips-more{border:1px solid var(--line);background:transparent;color:var(--green);border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer}.word-clip-play:hover,.word-clips-more:hover{border-color:var(--green)}.word-clips-more{justify-self:start}
+.word-clip-player{margin-top:2px}
 

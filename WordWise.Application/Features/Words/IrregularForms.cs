@@ -232,6 +232,13 @@ namespace WordWise.Application.Features.Words
         public static IrregularForm? Find(string raw) =>
             Index.TryGetValue(WordForms.Clean(raw), out var form) ? form : null;
 
+        /// <summary>Ana sözcüğün düzensiz biçimleri (go → went, gone, goes; child → children...). Yoksa boş liste.</summary>
+        public static IReadOnlyList<string> FormsOf(string baseWord)
+        {
+            var key = WordForms.Clean(baseWord);
+            return Index.Values.Where(f => string.Equals(f.Base, key, StringComparison.Ordinal)).Select(f => f.Form).Distinct().ToList();
+        }
+
         private static Dictionary<string, IrregularForm> Build()
         {
             var index = new Dictionary<string, IrregularForm>(StringComparer.Ordinal);

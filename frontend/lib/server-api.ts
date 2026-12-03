@@ -69,6 +69,11 @@ export async function getLearnerClips(token?: string, count = 20, savedOnly = fa
   return apiRequest<LearnerClip[]>(`/api/Clips?count=${count}${savedOnly ? "&savedOnly=true" : ""}${excludeBurnedIn ? "&excludeBurnedIn=true" : ""}`, token);
 }
 
+/** Bir kelimenin (çekimleriyle) geçtiği yayındaki klipler: kelime sayfasındaki klip örnekleri. */
+export async function getClipsByWord(text: string, token?: string, count = 8) {
+  return apiRequest<LearnerClip[]>(`/api/Clips/by-word?text=${encodeURIComponent(text)}&count=${count}`, token);
+}
+
 export async function getSavedClips(token?: string) {
   return apiRequest<LearnerClip[]>("/api/Clips/saved", token);
 }

@@ -155,6 +155,8 @@ export interface LearnerClip {
   hasBurnedInCaptions: boolean;
   sourceTitle?: string | null;
   sourceChannel?: string | null;
+  /** Kelimeye göre aranan kliplerde cümlede geçen biçim (anything, went...). */
+  matchedWord?: string | null;
   isSaved?: boolean;
   savedAt?: string | null;
 }
