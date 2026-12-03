@@ -40,7 +40,13 @@ namespace WordWise.Application.Common.Settings
         /// <summary>YouTube araması süre filtresi: "short" (4 dk altı), "medium" (4-20 dk), "long" (20 dk üstü), "any". Her videodan olabildiğince çok klip alındığı için varsayılan "medium".</summary>
         public string VideoDuration { get; set; } = "medium";
 
-        /// <summary>Arama sorguları. Boşsa koddaki varsayılan liste kullanılır.</summary>
+        /// <summary>
+        /// Kullanılacak video kategorileri (anahtarlar): movies, documentary, youtube, podcast, cartoon, music. Boşsa hepsi kullanılır.
+        /// Her çalışmada en az taranmış kategoriler öncelikli denenir. Örn. ["movies","documentary"].
+        /// </summary>
+        public List<string> Categories { get; set; } = new();
+
+        /// <summary>Özel arama sorguları. Doluysa kategoriler yerine yalnızca bunlar kullanılır; boşsa kategorilerin varsayılan sorguları.</summary>
         public List<string> Queries { get; set; } = new();
     }
 }

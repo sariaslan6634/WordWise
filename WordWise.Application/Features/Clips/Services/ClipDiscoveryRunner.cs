@@ -21,33 +21,28 @@ namespace WordWise.Application.Features.Clips.Services
     {
         private const int MaxQueriesPerRun = 4;
 
-        public static readonly string[] DefaultQueries =
-        {
-            "english movie scene dialogue",
-            "tv show scene english conversation",
-            "english conversation everyday situations",
-            "english interview short clip",
-            "ted talk short english",
-            "english speaking practice scene",
-            "sitcom funny scene english",
-            "movie clip english subtitles",
-        };
+        /// <summary>Tüm kategorilerin sorguları (eski kodla uyum için düz liste).</summary>
+        public static readonly string[] DefaultQueries = DiscoveryCategories.AllQueries.ToArray();
 
         public async Task<DiscoveryRunResult> RunOnceAsync(CancellationToken cancellationToken)
         {
             var settings = _options.Value;
-            var queries = settings.Queries.Where(q => !string.IsNullOrWhiteSpace(q)).ToList();
-            if (queries.Count == 0) queries = DefaultQueries.ToList();
+            // Kategoriler: film/dizi, belgesel, YouTube, podcast/konuşma, çizgi film, müzik. Özel sorgu girilmişse yalnızca onlar kullanılır.
+            var categories = DiscoveryCategories.Resolve(settings.Queries, settings.Categories);
+            var recentQueries = await _context.DiscoveredVideos
+                .OrderByDescending(d => d.CreatedAt).Take(300).Select(d => d.SearchQuery).ToListAsync(cancellationToken);
+            var plan = DiscoveryCategories.Plan(categories, recentQueries, MaxQueriesPerRun, Random.Shared);
             // Tek sorgu çoğu zaman zaten bilinen videoları döndürür; yeterli yeni video bulunana kadar (en çok 4) farklı sorgu denenir.
             var wanted = Math.Max(1, settings.MaxVideosPerRun);
             var pool = new Dictionary<string, DiscoveredVideoInfo>();
             var foundBy = new Dictionary<string, string>();
             var usedQueries = new List<string>();
             var fresh = new List<DiscoveredVideoInfo>();
-            foreach (var candidateQuery in queries.OrderBy(_ => Random.Shared.Next()).Take(MaxQueriesPerRun))
+            foreach (var planned in plan)
             {
-                var found = await _discovery.SearchAsync(candidateQuery, settings.MaxResultsPerQuery, settings.VideoDuration, cancellationToken);
-                usedQueries.Add(candidateQuery);
+                var candidateQuery = planned.Query;
+                var found = await _discovery.SearchAsync(candidateQuery, settings.MaxResultsPerQuery, planned.Category.VideoDuration ?? settings.VideoDuration, cancellationToken);
+                usedQueries.Add($"{planned.Category.Label}: {candidateQuery}");
                 foreach (var video in found)
                     if (pool.TryAdd(video.YoutubeId, video)) foundBy[video.YoutubeId] = candidateQuery;
 

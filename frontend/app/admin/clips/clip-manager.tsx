@@ -120,7 +120,7 @@ export default function ClipManager({ initialClips }: { initialClips: VideoClip[
         <input id="clip-url" type="text" inputMode="url" placeholder="https://www.youtube.com/watch?v=..." value={url} onChange={(event) => setUrl(event.target.value)} disabled={generating}/>
         <button type="submit" className="clip-button primary" disabled={generating}>{generating ? "Klipler üretiliyor…" : "Klipleri üret"}</button>
       </div>
-      <small>Ajan videonun altyazısını okur, farklı yerlerden 5-6 tek cümle seçer ve kalite kontrolünden geçirir. Birkaç saniye sürebilir.</small>
+      <small>Ajan videonun altyazısını okur, videodaki uygun tüm tek cümleleri seçer ve kalite kontrolünden geçirir (en uzun video 60 dakika). Uzun videolarda birkaç dakika sürebilir.</small>
       {error && <p className="preview-error" role="alert">{error}</p>}
       {notice && <p className="clip-notice" role="status">{notice}</p>}
     </form>
