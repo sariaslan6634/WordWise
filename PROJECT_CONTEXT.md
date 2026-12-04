@@ -229,3 +229,4 @@ The 480p QC change, dark theme, volume/replay UI, Wiktionary importer and pronun
 
 
 - Ticket "Videoyu düzenle": admin ticket önizlemesinde "Yayında tut / Yayından kaldır" yanında buton. Başlangıç/bitiş (−/+0.5 sn + sayı girişi, max 60 sn) ve "Videoda yazılı altyazı var" kutusu; önizleme taslak süreyle canlı oynar. Backend: `PUT api/AdminTicket/{clipId}/timing` (`AdjustClipTimingCommand(..., AllowPublished: true)`, yayındaki klip yayında kalır); altyazı işareti mevcut `AdminVideo/clips/by-video/{youtubeId}/burned-in` ucunu kullanır (videonun tüm kliplerine uygulanır). Kaydedilmemiş değişiklik varken karar butonları kapalı. Migration gerekmez.
+- "Videoda yazılı altyazı var" artık bizim altyazıyı gizlemez (Listening, kelime sayfası, admin önizlemeleri altyazıyı hep gösterir). İşaret yalnızca Writing'den dışlamak içindir (`excludeBurnedIn=true`), çünkü cevap ekranda görünür.

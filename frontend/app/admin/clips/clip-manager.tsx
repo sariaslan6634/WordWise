@@ -144,7 +144,7 @@ export default function ClipManager({ initialClips }: { initialClips: VideoClip[
         <p className="clip-text">“{clip.text}”</p>
         {clip.qcReasons.length > 0 && <ul className="clip-reasons">{clip.qcReasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>}
         {clip.qcWarnings.length > 0 && <ul className="clip-warnings">{clip.qcWarnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>}
-        <label className="clip-burned"><input type="checkbox" checked={clip.hasBurnedInCaptions} disabled={actingId === clip.id} onChange={(event) => toggleBurnedIn(clip, event.target.checked)}/> Videoda yazılı altyazı var <small>(öğrenciye bizim altyazımız gösterilmez; bu videonun tüm klipleri için geçerli)</small></label>
+        <label className="clip-burned"><input type="checkbox" checked={clip.hasBurnedInCaptions} disabled={actingId === clip.id} onChange={(event) => toggleBurnedIn(clip, event.target.checked)}/> Videoda yazılı altyazı var <small>(bizim altyazımız yine gösterilir; ama Writing'de bu video çıkmaz. Bu videonun tüm klipleri için geçerli)</small></label>
         {!clip.isPublished && (() => {
           const timing = timingOf(clip);
           const changed = timing.start !== clip.startSec || timing.end !== clip.endSec;
@@ -167,7 +167,7 @@ export default function ClipManager({ initialClips }: { initialClips: VideoClip[
           {!clip.isPublished && <button type="button" className="clip-button primary" disabled={!passed || actingId === clip.id} title={passed ? undefined : "Kalite kontrolünden geçmeyen klip yayınlanamaz"} onClick={() => review(clip, "publish")}>Yayınla</button>}
           <button type="button" className="clip-button danger" disabled={actingId === clip.id} onClick={() => review(clip, "reject")}>{clip.isPublished ? "Yayından kaldır" : "Reddet"}</button>
         </div>
-        {open && <div className="clip-preview"><SyncedCaptionPlayer videoId={clip.youtubeId} startSec={timingOf(clip).start} endSec={timingOf(clip).end} text={clip.text} words={clip.words} showCaption={!clip.hasBurnedInCaptions}/></div>}
+        {open && <div className="clip-preview"><SyncedCaptionPlayer videoId={clip.youtubeId} startSec={timingOf(clip).start} endSec={timingOf(clip).end} text={clip.text} words={clip.words} showCaption/></div>}
       </article>;
     })}</div>
   </section>;

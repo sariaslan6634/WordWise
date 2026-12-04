@@ -137,7 +137,7 @@ export default function WordClips({ word, clips: initialClips }: { word: string;
           loops={loop ? LOOP_COUNT : 1}
           autoPlay={hasInteracted || index > 0}
           paused={reportOpen || lookup !== null}
-          showCaption={!clip.hasBurnedInCaptions}
+          showCaption
           sync={false}
           emphasize={clip.matchedWord}
           onFinished={handleFinished}

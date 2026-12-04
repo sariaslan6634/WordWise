@@ -190,7 +190,7 @@ export default function ClipPractice({ initialClips, initialSavedOnly = false }:
           loops={loop ? LOOP_COUNT : 1}
           autoPlay={hasInteracted || index > 0}
           paused={reportOpen || lookup !== null}
-          showCaption={captions && !clip.hasBurnedInCaptions}
+          showCaption={captions}
           sync={sync}
           onFinished={handleFinished}
           onWordClick={openLookup}

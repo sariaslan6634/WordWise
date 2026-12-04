@@ -222,7 +222,7 @@ function TicketPreview({ clipId, status, onClose, onResolved }: { clipId: string
       {!detail && !error && <p className="learn-empty">Yükleniyor…</p>}
 
       {clip && <div className="ticket-player">
-        <SyncedCaptionPlayer key={`${timing.start}-${timing.end}`} videoId={clip.youtubeId} startSec={timing.start} endSec={timing.end} text={clip.text} words={clip.words} showCaption={!burned}/>
+        <SyncedCaptionPlayer key={`${timing.start}-${timing.end}`} videoId={clip.youtubeId} startSec={timing.start} endSec={timing.end} text={clip.text} words={clip.words} showCaption/>
       </div>}
 
       {clip && editing && <section className="ticket-edit" aria-label="Videoyu düzenle">
@@ -236,7 +236,7 @@ function TicketPreview({ clipId, status, onClose, onResolved }: { clipId: string
           </div>)}
           <small>Klip süresi: {length} sn{!timingValid ? ` · bitiş başlangıçtan sonra olmalı, en fazla ${MAX_CLIP_SECONDS} sn` : ""}. Önizleme yeni süreyle oynar.</small>
         </div>
-        <label className="clip-burned"><input type="checkbox" checked={burned} disabled={saving} onChange={(event) => { setBurnedDraft(event.target.checked); setEditNotice(""); }}/> Videoda yazılı altyazı var <small>(öğrenciye bizim altyazımız gösterilmez; bu videonun tüm kliplerine uygulanır)</small></label>
+        <label className="clip-burned"><input type="checkbox" checked={burned} disabled={saving} onChange={(event) => { setBurnedDraft(event.target.checked); setEditNotice(""); }}/> Videoda yazılı altyazı var <small>(bizim altyazımız yine gösterilir; ama Writing'de bu video çıkmaz. Bu videonun tüm kliplerine uygulanır)</small></label>
         <div className="clip-timing-actions">
           <button type="button" className="clip-button primary" disabled={!dirty || !timingValid || saving} onClick={() => void saveEdit()}>{saving ? "Kaydediliyor…" : "Değişiklikleri kaydet"}</button>
           {dirty && <button type="button" className="clip-button" onClick={discardEdit} disabled={saving}>Geri al</button>}
