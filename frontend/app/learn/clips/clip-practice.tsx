@@ -5,13 +5,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import SyncedCaptionPlayer from "@/components/synced-caption-player";
 import WordLookupPanel, { warmUpVoices } from "@/components/word-lookup-panel";
 import ClipReportDialog from "@/components/clip-report-dialog";
+import { AUTO_NEXT_DELAY_MS, LOOP_COUNT, defaultSettings, loadSettings, saveSettings, type Settings } from "@/lib/clip-settings";
 import type { LearnerClip } from "@/lib/contracts";
 
 type Envelope<T> = { success?: boolean; message?: string; data?: T };
 
-const AUTO_NEXT_DELAY_MS = 2000;
-const LOOP_COUNT = 3;
-const SETTINGS_KEY = "wordwise-clip-settings";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api/backend/api/${path}`, init);
@@ -22,31 +20,6 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(parsed?.message || `İstek başarısız oldu (HTTP ${response.status}).`);
   }
   return parsed.data as T;
-}
-
-type Settings = {
-  autoNext: boolean;
-  loop: boolean;
-  captions: boolean; // bizim altyazımız (varsayılan açık)
-  sync: boolean; // kelime kelime senkron vurgu (kapalıysa cümle baştan tam görünür)
-};
-
-const defaultSettings: Settings = { autoNext: false, loop: false, captions: true, sync: true };
-
-function loadSettings(): Settings {
-  try {
-    const raw = window.localStorage.getItem(SETTINGS_KEY);
-    if (raw) {
-      const value = JSON.parse(raw) as Partial<Settings>;
-      return {
-        autoNext: value.autoNext === true,
-        loop: value.loop === true,
-        captions: value.captions !== false,
-        sync: value.sync !== false,
-      };
-    }
-  } catch { /* tarayıcı depolaması kapalı olabilir */ }
-  return defaultSettings;
 }
 
 export default function ClipPractice({ initialClips, initialSavedOnly = false }: { initialClips: LearnerClip[]; initialSavedOnly?: boolean }) {
@@ -86,7 +59,7 @@ export default function ClipPractice({ initialClips, initialSavedOnly = false }:
   function update(patch: Partial<Settings>) {
     const next = { ...settings, ...patch };
     setSettings(next);
-    try { window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(next)); } catch { /* sorun değil */ }
+    saveSettings(next);
     return next;
   }
 
