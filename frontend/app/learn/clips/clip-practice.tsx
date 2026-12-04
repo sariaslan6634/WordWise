@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import SyncedCaptionPlayer from "@/components/synced-caption-player";
 import WordLookupPanel, { warmUpVoices } from "@/components/word-lookup-panel";
 import ClipReportDialog from "@/components/clip-report-dialog";
+import ClipReportButton from "@/components/clip-report-button";
 import { AUTO_NEXT_DELAY_MS, LOOP_COUNT, defaultSettings, loadSettings, saveSettings, type Settings } from "@/lib/clip-settings";
 import type { LearnerClip } from "@/lib/contracts";
 
@@ -163,7 +164,6 @@ export default function ClipPractice({ initialClips, initialSavedOnly = false }:
       </label>
       <div className="cinema-bar-end">
         <Link className="cinema-button" href="/learn/clips/saved">★ Kayıtlı klipler</Link>
-        {clip && <button type="button" className="cinema-button report" onClick={openReport}>⚑ Videoyu bildir</button>}
       </div>
     </div>
 
@@ -195,6 +195,7 @@ export default function ClipPractice({ initialClips, initialSavedOnly = false }:
           onFinished={handleFinished}
           onWordClick={openLookup}
         />
+        <ClipReportButton onClick={openReport}/>
         <button type="button" className={`clip-save${clip.isSaved ? " is-saved" : ""}`} onClick={toggleSaveClip} disabled={savingClip} aria-pressed={clip.isSaved === true} aria-label={clip.isSaved ? "Kayıtlılardan çıkar" : "Klibi kaydet"} title={clip.isSaved ? "Kayıtlılardan çıkar" : "Klibi kaydet"}>
           <svg viewBox="0 0 24 24" width="20" height="20" fill={clip.isSaved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z" /></svg>
         </button>

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ClipReportDialog from "@/components/clip-report-dialog";
+import ClipReportButton from "@/components/clip-report-button";
 import SyncedCaptionPlayer from "@/components/synced-caption-player";
 import type { LearnerClip } from "@/lib/contracts";
 import { canonTyped, isSentenceCorrect, isWordCorrect, joinTyped, normalizeInput, parseSentence, revealHint, splitTyped, wordSlots } from "@/lib/dictation";
@@ -290,6 +291,7 @@ export default function WritingPractice({ initialClips }: { initialClips: Learne
           overlay={subtitle}
           onPlayChange={setPlayNo}
         />
+        <ClipReportButton onClick={openReport}/>
         <button type="button" className={`clip-save${clip.isSaved ? " is-saved" : ""}`} onClick={toggleSaveClip} disabled={savingClip} aria-pressed={clip.isSaved === true} aria-label={clip.isSaved ? "Kayıtlılardan çıkar" : "Klibi kaydet"} title={clip.isSaved ? "Kayıtlılardan çıkar" : "Klibi kaydet"}>
           <svg viewBox="0 0 24 24" width="20" height="20" fill={clip.isSaved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z" /></svg>
         </button>
@@ -331,7 +333,6 @@ export default function WritingPractice({ initialClips }: { initialClips: Learne
           <div className="write-actions-group">
             {repeat && !done && <span className="write-plays" title="Kaçıncı oynatma">▶ {Math.min(playNo, 3)}/3</span>}
             <span className="write-progress">{index + 1} / {clips.length}{done ? " · Doğru! 🎉" : ""}</span>
-            <button type="button" className="cinema-button report" onClick={openReport}>⚑ Videoyu bildir</button>
             <span className="write-score">Çözülen: {solved}</span>
             <button type="button" className="cinema-button" onClick={() => goTo(index + 1)}>{done ? "Sonraki →" : "Atla →"}</button>
           </div>

@@ -67,6 +67,10 @@ function VolumeIcon({ level }: { level: number }) {
   );
 }
 
+function normalizeToken(value: string) {
+  return value.toLowerCase().replace(/[^\p{L}\p{N}']/gu, "");
+}
+
 export default function SyncedCaptionPlayer({
   videoId,
   startSec,
@@ -81,6 +85,7 @@ export default function SyncedCaptionPlayer({
   paused = false,
   showCaption = true,
   sync = true,
+  emphasize,
   onWordClick,
   overlay,
   onPlayChange,
@@ -106,6 +111,8 @@ export default function SyncedCaptionPlayer({
   showCaption?: boolean;
   /** true: kelimeler konuşuldukça vurgulanır (karaoke). false: cümle baştan tam görünür, vurgu yok. */
   sync?: boolean;
+  /** Altyazıda bu kelime(ler) farklı renkte gösterilir (kelime sayfasında aranan kelime). */
+  emphasize?: string | null;
   /** Verilirse altyazıdaki kelimeler tıklanabilir olur; üzerine gelince video durur, tıklayınca bu çağrılır. */
   onWordClick?: (word: string) => void;
   /** Sinema görünümünde videonun üstüne (altyazı konumuna) çizilecek içerik; tıklamaları engellemez. */
@@ -182,6 +189,7 @@ export default function SyncedCaptionPlayer({
     } catch { /* oynatıcı henüz hazır değil */ }
   }, [paused]);
   const lead = leadSec ?? DEFAULT_LEAD_SEC;
+  const focusTokens = useMemo(() => new Set((emphasize ?? "").split(/\s+/).map(normalizeToken).filter(Boolean)), [emphasize]);
   const captionWords = useMemo(() => words ?? estimateWordTimes(text, startSec, endSec), [words, text, startSec, endSec]);
 
   useEffect(() => {
@@ -382,7 +390,7 @@ export default function SyncedCaptionPlayer({
         {captionWords.map((word, index) => (
           <span
             key={`${word.text}-${index}`}
-            className={`scp-word${sync ? (time >= word.start - lead ? " on" : "") : " static"}`}
+            className={`scp-word${sync ? (time >= word.start - lead ? " on" : "") : " static"}${focusTokens.has(normalizeToken(word.text)) ? " scp-word-focus" : ""}`}
             role={interactive ? "button" : undefined}
             tabIndex={interactive ? 0 : undefined}
             onClick={interactive ? () => clickWord(word.text) : undefined}

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import SyncedCaptionPlayer from "@/components/synced-caption-player";
 import WordLookupPanel from "@/components/word-lookup-panel";
 import ClipReportDialog from "@/components/clip-report-dialog";
+import ClipReportButton from "@/components/clip-report-button";
 import { AUTO_NEXT_DELAY_MS, LOOP_COUNT, defaultSettings, loadSettings, saveSettings, type Settings } from "@/lib/clip-settings";
 import type { LearnerClip } from "@/lib/contracts";
 
@@ -20,24 +21,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return parsed.data as T;
 }
 
-/** Cümlede kelimeyi (çekimiyle) tam sözcük olarak vurgular. */
-function Highlighted({ text, matched }: { text: string; matched?: string | null }) {
-  if (!matched) return <>{text}</>;
-  const escaped = matched.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const parts = text.split(new RegExp(`((?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}]))`, "giu"));
-  return <>{parts.map((part, index) => part.toLowerCase() === matched.toLowerCase() ? <mark key={index}>{part}</mark> : <span key={index}>{part}</span>)}</>;
-}
-
 /**
  * Kelime sayfasında: kelimenin gerçek konuşmalarda geçtiği klipler. Video doğrudan görünür; birden fazla klip için Önceki/Sonraki.
- * Ayarlar (otomatik geçiş, döngü, altyazı, senkron konuşma) Dinleme sayfasıyla ortaktır.
+ * Ayarlar (otomatik geçiş, döngü) Dinleme sayfasıyla ortaktır. Altyazı her zaman açık, düz beyaz; aranan kelime farklı renkte.
  */
 export default function WordClips({ word, clips: initialClips }: { word: string; clips: LearnerClip[] }) {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [clips, setClips] = useState(initialClips);
   const [index, setIndex] = useState(0);
   const [settings, setSettings] = useState<Settings>(defaultSettings);
-  const { autoNext, loop, captions, sync } = settings;
+  const { autoNext, loop } = settings;
   const [waiting, setWaiting] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -119,7 +112,7 @@ export default function WordClips({ word, clips: initialClips }: { word: string;
   if (!clip) return null;
 
   return <section className="word-clips">
-    <div className="word-learning-section-heading"><div><span className="panel-kicker">GERÇEK KONUŞMALARDA</span><h2>{word} nasıl kullanılıyor?</h2></div><small>{clips.length} klip</small></div>
+    <div className="word-learning-section-heading"><div><span className="panel-kicker">GERÇEK KONUŞMALARDA</span><h2>{word} nasıl kullanılıyor?</h2></div></div>
     <div className="cinema-stage word-clips-stage">
       <div className="cinema-bar">
         <label className="cinema-switch">
@@ -130,17 +123,6 @@ export default function WordClips({ word, clips: initialClips }: { word: string;
           <input type="checkbox" role="switch" checked={loop} onChange={(event) => update({ loop: event.target.checked })}/>
           <span>Döngü<small>{LOOP_COUNT} kez tekrar oynat</small></span>
         </label>
-        <label className="cinema-switch">
-          <input type="checkbox" role="switch" checked={captions} onChange={(event) => update({ captions: event.target.checked })}/>
-          <span>Altyazı<small>Videonun üstünde göster</small></span>
-        </label>
-        <label className="cinema-switch">
-          <input type="checkbox" role="switch" checked={sync} onChange={(event) => update({ sync: event.target.checked })}/>
-          <span>Senkron konuşma<small>Kapalıysa cümle baştan tam görünür</small></span>
-        </label>
-        <div className="cinema-bar-end">
-          <button type="button" className="cinema-button report" onClick={openReport}>⚑ Videoyu bildir</button>
-        </div>
       </div>
 
       <div className="clip-stage">
@@ -155,11 +137,13 @@ export default function WordClips({ word, clips: initialClips }: { word: string;
           loops={loop ? LOOP_COUNT : 1}
           autoPlay={hasInteracted || index > 0}
           paused={reportOpen || lookup !== null}
-          showCaption={captions && !clip.hasBurnedInCaptions}
-          sync={sync}
+          showCaption={!clip.hasBurnedInCaptions}
+          sync={false}
+          emphasize={clip.matchedWord}
           onFinished={handleFinished}
           onWordClick={openLookup}
         />
+        <ClipReportButton onClick={openReport}/>
         <button type="button" className={`clip-save${clip.isSaved ? " is-saved" : ""}`} onClick={toggleSaveClip} disabled={savingClip} aria-pressed={clip.isSaved === true} aria-label={clip.isSaved ? "Kayıtlılardan çıkar" : "Klibi kaydet"} title={clip.isSaved ? "Kayıtlılardan çıkar" : "Klibi kaydet"}>
           <svg viewBox="0 0 24 24" width="20" height="20" fill={clip.isSaved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z" /></svg>
         </button>
@@ -171,7 +155,6 @@ export default function WordClips({ word, clips: initialClips }: { word: string;
         <button type="button" className="cinema-button primary" onClick={() => goTo(index + 1)} disabled={index >= last}>Sonraki →</button>
       </div>}
 
-      {captions && <p className="word-clip-sentence"><Highlighted text={clip.text} matched={clip.matchedWord}/></p>}
       {error && <p className="cinema-error" role="alert">{error}</p>}
 
       <div className="clip-source">

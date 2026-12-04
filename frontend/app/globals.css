@@ -258,4 +258,6 @@ html:has(.saved-clips-page){scrollbar-gutter:stable}
 .language-check-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-width:640px;width:100%}.language-check-list li{display:grid;gap:2px;padding:8px 10px;border-radius:10px;background:#18221c;font-size:13px}.language-check-list a{color:var(--green)}.language-check-list span{color:#d6ddd8;font-size:12px}
 .word-clips{display:grid;gap:12px}.word-clips .word-learning-section-heading small{color:var(--muted);font-size:12px}
 .word-clips-stage{width:100%}
-.word-clip-sentence{margin:0;font-size:17px;line-height:1.55;text-align:center}.word-clip-sentence mark{background:rgba(201,240,107,.22);color:var(--green);padding:0 3px;border-radius:5px;font-weight:700}
+.scp-word.scp-word-focus{color:#c9f06b;font-weight:800}
+.clip-report{position:absolute;top:12px;right:60px;z-index:6;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.55);color:#fff;cursor:pointer;backdrop-filter:blur(4px)}.clip-report:hover{border-color:#ff8e8e;color:#ffb4a6}
+.word-learning-meta span{font-size:15px;padding:8px 14px;color:#c2cac2}.word-learning-spelling{font-size:12px}
