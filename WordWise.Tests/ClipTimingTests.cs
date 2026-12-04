@@ -51,6 +51,35 @@ public class ClipTimingTests
         Assert.Equal(13, (await context.VideoClips.SingleAsync()).EndSec);
     }
 
+    [Fact]
+    public async Task Ticket_edit_may_change_the_timing_of_a_published_clip_and_keeps_it_published()
+    {
+        await using var context = CreateContext();
+        var clip = Clip(published: true);
+        context.VideoClips.Add(clip);
+        await context.SaveChangesAsync();
+
+        var result = await new AdjustClipTimingCommandHandler(context).Handle(new AdjustClipTimingCommand(clip.Id, 10, 16, AllowPublished: true), default);
+
+        Assert.Equal(16, result.EndSec);
+        var saved = await context.VideoClips.SingleAsync();
+        Assert.Equal(16, saved.EndSec);
+        Assert.True(saved.IsPublished); // yayında kalır
+    }
+
+    [Fact]
+    public async Task Ticket_edit_still_validates_the_new_timing()
+    {
+        await using var context = CreateContext();
+        var clip = Clip(published: true);
+        context.VideoClips.Add(clip);
+        await context.SaveChangesAsync();
+        var handler = new AdjustClipTimingCommandHandler(context);
+
+        await Assert.ThrowsAsync<BusinessException>(() => handler.Handle(new AdjustClipTimingCommand(clip.Id, 20, 10, AllowPublished: true), default));
+        await Assert.ThrowsAsync<BusinessException>(() => handler.Handle(new AdjustClipTimingCommand(clip.Id, 0, 120, AllowPublished: true), default));
+    }
+
     [Theory]
     [InlineData(-1, 5)]
     [InlineData(10, 10)]

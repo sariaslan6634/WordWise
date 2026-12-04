@@ -261,3 +261,5 @@ html:has(.saved-clips-page){scrollbar-gutter:stable}
 .scp-word.scp-word-focus{color:#c9f06b;font-weight:800}
 .clip-report{position:absolute;top:12px;right:60px;z-index:6;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.55);color:#fff;cursor:pointer;backdrop-filter:blur(4px)}.clip-report:hover{border-color:#ff8e8e;color:#ffb4a6}
 .word-learning-meta span{font-size:15px;padding:8px 14px;color:#c2cac2}.word-learning-spelling{font-size:12px}
+.ticket-edit{display:grid;gap:10px;padding:14px;border:1px solid #2a3932;border-radius:12px;background:#0f1612;margin:12px 0}.ticket-edit h3{margin:0;font-size:14px;color:#d6ddd8}.ticket-edit .clip-timing{margin:0}.ticket-edit-ok{color:#9fd8b5!important}.ticket-actions .cinema-button.active{border-color:var(--green);color:var(--green)}
+

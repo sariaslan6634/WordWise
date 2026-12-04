@@ -50,9 +50,10 @@ namespace WordWise.Application.Features.Clips.Commands.ReviewClip
 
     /// <summary>
     /// Onay bekleyen (yayınlanmamış) klibin başlangıç/bitiş saniyesini elle ayarlar; örn. cümlenin sonu kesiliyorsa bitişi uzatmak için.
-    /// Yayındaki klip değiştirilemez (öğrenciler görüyor/kaydetmiş olabilir): önce yayından kaldırılmalı.
+    /// Yayındaki klip varsayılan olarak değiştirilemez (öğrenciler görüyor/kaydetmiş olabilir): önce yayından kaldırılmalı.
+    /// AllowPublished=true yalnızca admin ticket ekranındaki "Videoyu düzenle" içindir (bildirilen yayındaki klibi yerinde düzeltmek için).
     /// </summary>
-    public record AdjustClipTimingCommand(Guid ClipId, double StartSec, double EndSec) : IRequest<VideoClipDto>;
+    public record AdjustClipTimingCommand(Guid ClipId, double StartSec, double EndSec, bool AllowPublished = false) : IRequest<VideoClipDto>;
 
     public class AdjustClipTimingCommandHandler(IWordWiseDbContext _context)
         : IRequestHandler<AdjustClipTimingCommand, VideoClipDto>
@@ -64,7 +65,7 @@ namespace WordWise.Application.Features.Clips.Commands.ReviewClip
             var clip = await _context.VideoClips.FirstOrDefaultAsync(x => x.Id == request.ClipId, cancellationToken)
                 ?? throw new NotFoundException(nameof(VideoClip), request.ClipId);
 
-            if (clip.IsPublished)
+            if (clip.IsPublished && !request.AllowPublished)
                 throw new BusinessException("Yayındaki klibin süresi değiştirilemez. Önce yayından kaldır, ayarla, sonra tekrar onayla.");
 
             var start = Math.Round(request.StartSec, 2);

@@ -2,12 +2,15 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import SyncedCaptionPlayer from "@/components/synced-caption-player";
-import type { ClipReportReasonKey, ClipTicketDetail, ClipTicketRow, PagedResponse } from "@/lib/contracts";
+import type { ClipReportReasonKey, ClipTicketDetail, ClipTicketRow, PagedResponse, VideoClip } from "@/lib/contracts";
 
 type Envelope<T> = { success?: boolean; message?: string; data?: T };
 type Status = "open" | "resolved";
 
 const NOTES_PER_PAGE = 3;
+const STEP = 0.5;
+const MAX_CLIP_SECONDS = 60;
+const round1 = (value: number) => Math.round(value * 10) / 10;
 const dateTime = new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium", timeStyle: "short" });
 
 const reasonLabels: Record<ClipReportReasonKey, string> = {
@@ -17,8 +20,8 @@ const reasonLabels: Record<ClipReportReasonKey, string> = {
   Other: "Diğer",
 };
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`/api/backend/api/AdminTicket${path}`, { cache: "no-store", ...init });
+async function requestAt<T>(controller: string, path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`/api/backend/api/${controller}${path}`, { cache: "no-store", ...init });
   const body = await response.text();
   let parsed: Envelope<T> | null = null;
   try { parsed = body ? (JSON.parse(body) as Envelope<T>) : null; } catch { parsed = null; }
@@ -27,6 +30,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   return parsed.data as T;
 }
+
+const request = <T,>(path: string, init?: RequestInit) => requestAt<T>("AdminTicket", path, init);
+/** "Videoda yazılı altyazı var" işareti Video klipleri sayfasıyla aynı uçtan gider (videonun tüm kliplerine uygulanır). */
+const requestVideo = <T,>(path: string, init?: RequestInit) => requestAt<T>("AdminVideo", path, init);
 
 function ReasonChips({ counts }: { counts: Partial<Record<ClipReportReasonKey, number>> }) {
   const entries = (Object.entries(counts) as [ClipReportReasonKey, number][]).filter(([, count]) => count > 0);
@@ -108,6 +115,11 @@ function TicketPreview({ clipId, status, onClose, onResolved }: { clipId: string
   const [notePage, setNotePage] = useState(0);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [acting, setActing] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<{ start: number; end: number } | null>(null);
+  const [burnedDraft, setBurnedDraft] = useState<boolean | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [editNotice, setEditNotice] = useState("");
   const modalRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -149,6 +161,57 @@ function TicketPreview({ clipId, status, onClose, onResolved }: { clipId: string
   const shown = notes.slice(notePage * NOTES_PER_PAGE, (notePage + 1) * NOTES_PER_PAGE);
   const clip = detail?.clip;
 
+  // ---- Videoyu düzenle (Video klipleri sayfasındaki süre + yazılı altyazı ayarları) ----
+  const timing = clip ? (draft ?? { start: clip.startSec, end: clip.endSec }) : { start: 0, end: 0 };
+  const burned = clip ? (burnedDraft ?? clip.hasBurnedInCaptions) : false;
+  const timingChanged = clip ? timing.start !== clip.startSec || timing.end !== clip.endSec : false;
+  const burnedChanged = clip ? burned !== clip.hasBurnedInCaptions : false;
+  const dirty = timingChanged || burnedChanged;
+  const length = round1(timing.end - timing.start);
+  const timingValid = timing.start >= 0 && timing.end > timing.start && timing.end - timing.start <= MAX_CLIP_SECONDS;
+
+  function nudge(field: "start" | "end", delta: number) {
+    if (!clip) return;
+    setDraft({ ...timing, [field]: Math.max(0, round1(timing[field] + delta)) });
+    setEditNotice("");
+  }
+  function setTime(field: "start" | "end", raw: string) {
+    const value = Number(raw);
+    if (!clip || raw.trim() === "" || !Number.isFinite(value) || value < 0) return;
+    setDraft({ ...timing, [field]: value });
+    setEditNotice("");
+  }
+  function discardEdit() { setDraft(null); setBurnedDraft(null); setEditNotice(""); }
+  function toggleEdit() { if (editing) discardEdit(); setError(""); setEditing((value) => !value); }
+
+  async function saveEdit() {
+    if (!clip || !dirty || !timingValid) return;
+    setSaving(true); setError(""); setEditNotice("");
+    try {
+      let updated: VideoClip = clip;
+      if (timingChanged) {
+        updated = await request<VideoClip>(`/${encodeURIComponent(clip.id)}/timing`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ startSec: timing.start, endSec: timing.end }),
+        });
+      }
+      if (burnedChanged) {
+        await requestVideo<number>(`/clips/by-video/${encodeURIComponent(clip.youtubeId)}/burned-in`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ value: burned }),
+        });
+        updated = { ...updated, hasBurnedInCaptions: burned };
+      }
+      setDetail((current) => current ? { ...current, clip: updated } : current);
+      setDraft(null); setBurnedDraft(null);
+      setEditNotice("Video güncellendi.");
+    } catch (value) {
+      setError(value instanceof Error ? value.message : "Video güncellenemedi.");
+    } finally { setSaving(false); }
+  }
+
   return <div className="cinema-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !acting) onClose(); }}>
     <div className="cinema-modal ticket-modal" role="dialog" aria-modal="true" aria-labelledby="ticket-title" tabIndex={-1} ref={modalRef}>
       <div className="ticket-modal-head">
@@ -159,8 +222,27 @@ function TicketPreview({ clipId, status, onClose, onResolved }: { clipId: string
       {!detail && !error && <p className="learn-empty">Yükleniyor…</p>}
 
       {clip && <div className="ticket-player">
-        <SyncedCaptionPlayer videoId={clip.youtubeId} startSec={clip.startSec} endSec={clip.endSec} text={clip.text} words={clip.words} showCaption={!clip.hasBurnedInCaptions}/>
+        <SyncedCaptionPlayer key={`${timing.start}-${timing.end}`} videoId={clip.youtubeId} startSec={timing.start} endSec={timing.end} text={clip.text} words={clip.words} showCaption={!burned}/>
       </div>}
+
+      {clip && editing && <section className="ticket-edit" aria-label="Videoyu düzenle">
+        <h3>Videoyu düzenle</h3>
+        <div className="clip-timing" role="group" aria-label="Klip süresini ayarla">
+          {(["start", "end"] as const).map((field) => <div className="clip-timing-field" key={field}>
+            <span>{field === "start" ? "Başlangıç" : "Bitiş"} (sn)</span>
+            <button type="button" className="clip-button" onClick={() => nudge(field, -STEP)} disabled={saving} aria-label={`${field === "start" ? "Başlangıcı" : "Bitişi"} ${STEP} sn geri al`}>−{STEP}</button>
+            <input type="number" min={0} step={0.1} value={timing[field]} onChange={(event) => setTime(field, event.target.value)} disabled={saving} aria-label={field === "start" ? "Başlangıç saniyesi" : "Bitiş saniyesi"}/>
+            <button type="button" className="clip-button" onClick={() => nudge(field, STEP)} disabled={saving} aria-label={`${field === "start" ? "Başlangıcı" : "Bitişi"} ${STEP} sn ilerlet`}>+{STEP}</button>
+          </div>)}
+          <small>Klip süresi: {length} sn{!timingValid ? ` · bitiş başlangıçtan sonra olmalı, en fazla ${MAX_CLIP_SECONDS} sn` : ""}. Önizleme yeni süreyle oynar.</small>
+        </div>
+        <label className="clip-burned"><input type="checkbox" checked={burned} disabled={saving} onChange={(event) => { setBurnedDraft(event.target.checked); setEditNotice(""); }}/> Videoda yazılı altyazı var <small>(öğrenciye bizim altyazımız gösterilmez; bu videonun tüm kliplerine uygulanır)</small></label>
+        <div className="clip-timing-actions">
+          <button type="button" className="clip-button primary" disabled={!dirty || !timingValid || saving} onClick={() => void saveEdit()}>{saving ? "Kaydediliyor…" : "Değişiklikleri kaydet"}</button>
+          {dirty && <button type="button" className="clip-button" onClick={discardEdit} disabled={saving}>Geri al</button>}
+          {editNotice && <small className="ticket-edit-ok" role="status">{editNotice}</small>}
+        </div>
+      </section>}
 
       {detail && <section className="ticket-notes" aria-label="Kullanıcı notları">
         <h3>Kullanıcı notları</h3>
@@ -190,11 +272,15 @@ function TicketPreview({ clipId, status, onClose, onResolved }: { clipId: string
               <button type="button" className="cinema-button danger" onClick={() => void resolve("Remove")} disabled={acting}>{acting ? "Kaldırılıyor…" : "Evet, kaldır"}</button>
             </>
             : <>
-              <button type="button" className="cinema-button" onClick={() => void resolve("Keep")} disabled={acting}>Yayında tut</button>
-              <button type="button" className="cinema-button danger" onClick={() => setConfirmRemove(true)} disabled={acting}>Yayından kaldır</button>
+              {detail.isActive && <button type="button" className={`cinema-button${editing ? " active" : ""}`} onClick={toggleEdit} disabled={acting || saving} aria-expanded={editing}>{editing ? "Düzenlemeyi kapat" : "Videoyu düzenle"}</button>}
+              <button type="button" className="cinema-button" onClick={() => void resolve("Keep")} disabled={acting || saving || dirty} title={dirty ? "Önce değişiklikleri kaydet ya da geri al" : undefined}>Yayında tut</button>
+              <button type="button" className="cinema-button danger" onClick={() => setConfirmRemove(true)} disabled={acting || saving || dirty} title={dirty ? "Önce değişiklikleri kaydet ya da geri al" : undefined}>Yayından kaldır</button>
             </>}
         </div>
-        : <p className="ticket-confirm">Bu ticket sonuçlandı · video şu an {detail.isActive ? "yayında" : "yayından kaldırılmış (pasif)"}.</p>)}
+        : <div className="cinema-modal-actions ticket-actions">
+          <span className="ticket-confirm">Bu ticket sonuçlandı · video şu an {detail.isActive ? "yayında" : "yayından kaldırılmış (pasif)"}.</span>
+          {detail.isActive && <button type="button" className={`cinema-button${editing ? " active" : ""}`} onClick={toggleEdit} disabled={saving} aria-expanded={editing}>{editing ? "Düzenlemeyi kapat" : "Videoyu düzenle"}</button>}
+        </div>)}
     </div>
   </div>;
 }

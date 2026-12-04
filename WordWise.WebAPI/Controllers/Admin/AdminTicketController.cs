@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using WordWise.Application.Common.Models;
+using WordWise.Application.Features.Clips.Commands.ReviewClip;
+using WordWise.Application.Features.Clips.Dtos;
 using WordWise.Application.Features.Tickets.Commands.ResolveClipTickets;
 using WordWise.Application.Features.Tickets.Dtos;
 using WordWise.Application.Features.Tickets.Queries.GetClipTicketDetail;
@@ -40,6 +42,18 @@ namespace WordWise.WebAPI.Controllers.Admin
         }
 
         /// <summary>Remove: videoyu yayından kaldırır ve bildirenlere bildirim gönderir. Keep: yayında tutar.</summary>
+        /// <summary>
+        /// Bildirilen klibin başlangıç/bitiş saniyesini düzeltir. Video klipleri sayfasından farkı: YAYINDAKİ klip de düzenlenebilir
+        /// (ticket genellikle yayındaki klip içindir). Altyazı bilgisi için AdminVideo/clips/by-video/{id}/burned-in kullanılır.
+        /// </summary>
+        [HttpPut("{clipId:guid}/timing")]
+        [ProducesResponseType(typeof(ApiResponse<VideoClipDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> AdjustTiming(Guid clipId, [FromBody] AdjustClipTimingRequest request, CancellationToken cancellationToken)
+        {
+            var clip = await _mediator.Send(new AdjustClipTimingCommand(clipId, request.StartSec, request.EndSec, AllowPublished: true), cancellationToken);
+            return Ok(ApiResponse<VideoClipDto>.Ok(clip, "Klibin süresi güncellendi."));
+        }
+
         [HttpPost("{clipId:guid}/resolve")]
         [ProducesResponseType(typeof(ApiResponse<int>), StatusCodes.Status200OK)]
         public async Task<IActionResult> Resolve(
