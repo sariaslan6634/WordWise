@@ -146,15 +146,15 @@ The 480p QC change, dark theme, volume/replay UI, Wiktionary importer and pronun
 - [x] Admin: öğrenci klip bildirimlerini işleme ekranı. (Ticket sistemi olarak yapıldı.)
 
 ### Yeni yapılacaklar (2026-12-12, kullanıcı listesi)
-1. [ ] **Parolla (A–Z kelime oyunu):** Her harf için o harfle başlayan bir kelimenin açıklaması gösterilir, oyuncu kelimeyi tahmin eder. Bilirse harf yeşil, pass derse turuncu; tüm harfler bitince pass'lenenler sona tekrar gösterilir. Süre (sayaç) eklenecek. Oyun sonunda istatistikler görünecek.
+1. [x] **Parolla (A–Z kelime oyunu):** Her harf için o harfle başlayan bir kelimenin açıklaması gösterilir, oyuncu kelimeyi tahmin eder. Bilirse harf yeşil, pass derse turuncu; tüm harfler bitince pass'lenenler sona tekrar gösterilir. Süre (sayaç) eklenecek. Oyun sonunda istatistikler görünecek.
 2. [ ] **5 harfli kelime oyunu (Wordle benzeri):** Gizli 5 harfli kelime (örn. "Spend"). Oyuncu doğrudan tahmin eder; harf kelimede var ama yeri yanlışsa turuncu, doğru yerdeyse yeşil. Kelime listesi 5 harfli İngilizce kelimelerden.
 3. [ ] **Google ile giriş:** Frontend'de "Google ile devam et" (Google Identity Services) → `POST /api/Auth/google` (id_token doğrulama, `Google.Apis.Auth`) → mevcut JWT üretilir. `User.GoogleSubject` eklenecek (migration yerelde). Doğrulanmış e-posta ile mevcut hesaba bağlanır; admin girişi Google'a açılmaz. Gerekli: Google Cloud'da OAuth Client ID (Web).
 4. [ ] **Kelime Tekarı yerinin değişmesi:** Kayıtlı kelimelerle antrenman (Kelime Tekarı) mevcut yerinden kaldırılıp "Kayıtlı kelimeler" sayfasında bir yere taşınacak.
 5. [ ] **Kelime Avı:** Rastgele kelimeler gelir, kullanıcı "biliyorum / bilmiyorum" işaretler. Kelimelerde **Türkçe anlam** da gösterilmeli (açıklama İngilizce olsa bile, yeni başlayan kullanıcı için).
 6. [ ] **E-posta doğrulama süresi (1 gün):** Doğrulanmamış hesaplarda 24 saatlik bekleme; sitenin en üstünde bilgi çubuğu ("E-posta aktif değil, onaylamak için 12 saat 53 dakikanız kaldı"). Süre dolarsa giriş engellenir ve bir pencere açılır: "E-postayı onayla" butonu → e-postaya gelen kodu yazıp onaylama.
 7. [ ] **Yük testi:** ~100 eşzamanlı aktif kullanıcıda sistemin çökmediğini ve isteklerin kaç saniyede cevaplandığını ölçmek (k6 / bombardier / NBomber vb.; ana uçlar: giriş, klip listesi, kelime sayfası, by-word).
-8. [ ] **Oyunlar 24 saatte resetlensin + puan sistemi:** 1. ve 2. maddedeki oyunlar 24 saat sonra sıfırlanır (günlük oyun). Puan kazanma eklenir; giriş/puan altyapısı buna bağlanır (ayrıca Writing ipucu da puana bağlanabilir).
-9. [ ] **Profil menüsü:** Sağ üstte profil resmine basınca menü: Ayarlar, Stats, Scores and Rankings. Stats ekranında gün bazında Total / Success / Fail ve yanlarında "Show Details" (örn. Writing: 5 denemenin 2'si başarılı, 3'ü başarısız; Parolla: 32 harften 16 başarılı, 16 başarısız).
+8. [~] **Oyunlar 24 saatte resetlensin + puan sistemi (Parolla + Writing için yapıldı; 5 harfli oyun ve Kelime Avı eklenince aynı `GameResult` tablosuna bağlanacak):** 1. ve 2. maddedeki oyunlar 24 saat sonra sıfırlanır (günlük oyun). Puan kazanma eklenir; giriş/puan altyapısı buna bağlanır (ayrıca Writing ipucu da puana bağlanabilir).
+9. [x] **Profil menüsü:** Sağ üstte profil resmine basınca menü: Ayarlar, Stats, Scores and Rankings. Stats ekranında gün bazında Total / Success / Fail ve yanlarında "Show Details" (örn. Writing: 5 denemenin 2'si başarılı, 3'ü başarısız; Parolla: 32 harften 16 başarılı, 16 başarısız).
 
 Önerilen sıra: 8 ve 9'un veri modeli (günlük oyun sonucu + puan + istatistik tabloları) önce tasarlanmalı; 1, 2 ve 5 bunun üstüne kurulur. 3 ve 6 (kimlik doğrulama) birbirine yakın, birlikte yapılabilir. 7 en sona.
 - [ ] Mod 2: boşluk doldurma.
@@ -243,3 +243,14 @@ The 480p QC change, dark theme, volume/replay UI, Wiktionary importer and pronun
 
 - Ticket "Videoyu düzenle": admin ticket önizlemesinde "Yayında tut / Yayından kaldır" yanında buton. Başlangıç/bitiş (−/+0.5 sn + sayı girişi, max 60 sn) ve "Videoda yazılı altyazı var" kutusu; önizleme taslak süreyle canlı oynar. Backend: `PUT api/AdminTicket/{clipId}/timing` (`AdjustClipTimingCommand(..., AllowPublished: true)`, yayındaki klip yayında kalır); altyazı işareti mevcut `AdminVideo/clips/by-video/{youtubeId}/burned-in` ucunu kullanır (videonun tüm kliplerine uygulanır). Kaydedilmemiş değişiklik varken karar butonları kapalı. Migration gerekmez.
 - "Videoda yazılı altyazı var" artık bizim altyazıyı gizlemez (Listening, kelime sayfası, admin önizlemeleri altyazıyı hep gösterir). İşaret yalnızca Writing'den dışlamak içindir (`excludeBurnedIn=true`), çünkü cevap ekranda görünür.
+
+## Oyunlar, puan, Stats ve profil menüsü (2026-12-12)
+- **Veri:** `GameResult` (her deneme bir satır: kullanıcı, `GameType` Writing/Parolla, `DayKey`, Success, Points, Label) ve `ParollaGame` (günlük oyun, kullanıcı+gün benzersiz, `StateJson` cevapları sunucuda tutar). **Migration gerekli** (`GameResults`, `ParollaGames`); yerelde oluşturulur, commit edilmez.
+- **Gün:** Türkiye saatine göre 00:00'da sıfırlanır (`GameClock`, sabit UTC+3). Zaman `TimeProvider` ile gelir (testte sahte saat).
+- **Parolla:** `Features/Games/Parolla/*`. Gün+harfe göre deterministik (FNV) seçim, herkese aynı sorular; yayındaki 4–9 harfli, sade a–z kelimeler; "plural of…" gibi çekim açıklamaları ve cevabı içeren açıklamalar elenir. Kurallar: 300 sn, doğru=yeşil +10 puan, pas=turuncu (sonda tekrar sorulur, ikinci turda pas yok → "Vazgeç"=başarısız), yanlış=kırmızı ve kesin, süre dolunca kalanlar başarısız. Cevaplar yalnızca sonuçlanan harflerde istemciye açılır. API: `GET/POST api/Games/parolla[/start|/guess|/pass]`.
+- **Writing:** `writing-practice.tsx` her klipte `POST api/Games/results` yollar (çözüldü=başarılı +5 puan, "Atla"=başarısız). İstemciden geldiği için günlük puan tavanı 200 (`GamePoints.WritingDailyCap`); Parolla sonucu istemciden yazılamaz.
+- **Stats / sıralama:** `GET api/Games/stats`, `stats/details?day&game`, `rankings?period=today|week|all&game=`. Sayfalar: `/learn/stats` (gün: Total/Success/Fail + Show Details → oyun bazında → tek tek sonuçlar), `/learn/rankings`, `/learn/settings` (şimdilik salt okunur; ad/şifre değiştirme yok), `/learn/parolla`.
+- **Profil menüsü:** `components/profile-menu.tsx` (baş harf simgesi; Ayarlar, Stats, Scores and Rankings, Çıkış). Profil resmi yok, baş harf gösteriliyor.
+- Testler: `WordWise.Tests/GamesTests.cs`. Sandbox'ta derlenmedi/çalıştırılmadı.
+- Açık: ad/şifre değiştirme (JWT'de `name` claim'i var, değişince yeniden giriş gerekir), Parolla'da Türkçe ipucu, oyunlarda sunucu tarafı rate-limit.
+

@@ -1,0 +1,190 @@
+using Microsoft.EntityFrameworkCore;
+using WordWise.Application.Common.Exceptions;
+using WordWise.Application.Common.Interfaces;
+using WordWise.Domain.Entities;
+using WordWise.Domain.Enums;
+
+namespace WordWise.Application.Features.Games.Parolla
+{
+    /// <summary>Günlük Parolla oyununun yaşam döngüsü: durum, başlatma, tahmin / pas, süre dolması.</summary>
+    public class ParollaService(IWordWiseDbContext _context, TimeProvider _time)
+    {
+        public async Task<ParollaDto> GetAsync(Guid userId, CancellationToken ct)
+        {
+            var now = _time.GetUtcNow().UtcDateTime;
+            var game = await FindTodayAsync(userId, now, ct);
+            if (game is null) return NotStarted(now);
+
+            var state = ParollaState.FromJson(game.StateJson);
+            if (game.FinishedAt is null && IsExpired(game, now))
+            {
+                Expire(game, state, userId, now);
+                await _context.SaveChangesAsync(ct);
+            }
+            return ToDto(game, state, now);
+        }
+
+        public async Task<ParollaDto> StartAsync(Guid userId, CancellationToken ct)
+        {
+            var now = _time.GetUtcNow().UtcDateTime;
+            var existing = await FindTodayAsync(userId, now, ct);
+            if (existing is not null) return await GetAsync(userId, ct);
+
+            var day = GameClock.DayKey(now);
+            var letters = await ParollaPuzzleBuilder.BuildAsync(_context, day, ct);
+            if (letters.Count < ParollaRules.MinLetters)
+                throw new BusinessException("Parolla için yeterli kelime yok. Önce kelime havuzunu doldurun.");
+
+            var state = new ParollaState { Letters = letters };
+            state.Cursor = ParollaEngine.Next(state, -1);
+            var game = new ParollaGame { UserId = userId, DayKey = day, StartedAt = now, StateJson = state.ToJson() };
+            _context.ParollaGames.Add(game);
+            try
+            {
+                await _context.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateException)
+            {
+                // Aynı anda iki başlatma isteği: biri kazandı, diğeri onun oyununu okur.
+                return await GetAsync(userId, ct);
+            }
+            return ToDto(game, state, now);
+        }
+
+        public async Task<ParollaDto> ActAsync(Guid userId, ParollaAction action, string? answer, CancellationToken ct)
+        {
+            var now = _time.GetUtcNow().UtcDateTime;
+            var game = await FindTodayAsync(userId, now, ct)
+                ?? throw new BusinessException("Bugünkü Parolla henüz başlamadı.");
+            var state = ParollaState.FromJson(game.StateJson);
+
+            if (game.FinishedAt is not null)
+                throw new BusinessException("Bugünkü Parolla bitti. Yarın yeni oyun açılır.");
+
+            if (IsExpired(game, now))
+            {
+                Expire(game, state, userId, now);
+                await _context.SaveChangesAsync(ct);
+                return ToDto(game, state, now);
+            }
+
+            if (state.Cursor < 0 || state.Cursor >= state.Letters.Count)
+                throw new BusinessException("Oyun durumu bozuk.");
+
+            var current = state.Letters[state.Cursor];
+            if (action == ParollaAction.Guess)
+            {
+                if (string.IsNullOrWhiteSpace(answer)) throw new BusinessException("Bir cevap yaz ya da pas geç.");
+                var correct = ParollaEngine.Normalize(answer) == current.Answer;
+                current.Status = correct ? ParollaStatus.Correct : ParollaStatus.Wrong;
+                AddResult(userId, game.DayKey, correct, current);
+            }
+            else if (current.Status == ParollaStatus.Pending)
+            {
+                current.Status = ParollaStatus.Passed; // ilk turda pas: sona kalır, puan/başarısızlık yazılmaz
+            }
+            else
+            {
+                current.Status = ParollaStatus.Failed; // ikinci turda pas yok: vazgeçmek başarısızlıktır
+                AddResult(userId, game.DayKey, false, current);
+            }
+
+            state.Cursor = ParollaEngine.Next(state, state.Cursor);
+            if (state.Cursor < 0) game.FinishedAt = now;
+            game.StateJson = state.ToJson();
+            game.Points = Points(state);
+            game.UpdatedAt = now;
+            await _context.SaveChangesAsync(ct);
+            return ToDto(game, state, now);
+        }
+
+        // ---- yardımcılar ----
+
+        private Task<ParollaGame?> FindTodayAsync(Guid userId, DateTime now, CancellationToken ct)
+        {
+            var day = GameClock.DayKey(now);
+            return _context.ParollaGames.FirstOrDefaultAsync(g => g.UserId == userId && g.DayKey == day, ct);
+        }
+
+        private static bool IsExpired(ParollaGame game, DateTime now) =>
+            now >= game.StartedAt.AddSeconds(ParollaRules.TimeLimitSeconds);
+
+        private static int Points(ParollaState state) =>
+            state.Letters.Count(l => l.Status == ParollaStatus.Correct) * GamePoints.ParollaCorrect;
+
+        /// <summary>Süre doldu: sonuçlanmamış tüm harfler başarısız sayılır ve oyun biter.</summary>
+        private void Expire(ParollaGame game, ParollaState state, Guid userId, DateTime now)
+        {
+            foreach (var letter in state.Letters.Where(l => l.Status is ParollaStatus.Pending or ParollaStatus.Passed))
+            {
+                letter.Status = ParollaStatus.Failed;
+                AddResult(userId, game.DayKey, false, letter);
+            }
+            state.Cursor = -1;
+            game.FinishedAt = game.StartedAt.AddSeconds(ParollaRules.TimeLimitSeconds);
+            game.StateJson = state.ToJson();
+            game.Points = Points(state);
+            game.UpdatedAt = now;
+        }
+
+        private void AddResult(Guid userId, string dayKey, bool success, ParollaLetter letter) =>
+            _context.GameResults.Add(new GameResult
+            {
+                UserId = userId,
+                Game = GameType.Parolla,
+                DayKey = dayKey,
+                Success = success,
+                Points = success ? GamePoints.ParollaCorrect : 0,
+                Label = $"{letter.Letter} — {letter.Answer}",
+            });
+
+        private static ParollaDto NotStarted(DateTime now) => new()
+        {
+            Status = "NotStarted",
+            DayKey = GameClock.DayKey(now),
+            NextResetUtc = GameClock.NextResetUtc(now),
+        };
+
+        private static ParollaDto ToDto(ParollaGame game, ParollaState state, DateTime now)
+        {
+            var finished = game.FinishedAt is not null;
+            var elapsedUntil = finished ? game.FinishedAt!.Value : now;
+            var remaining = Math.Max(0, ParollaRules.TimeLimitSeconds - (int)(elapsedUntil - game.StartedAt).TotalSeconds);
+
+            var dto = new ParollaDto
+            {
+                Status = finished ? "Finished" : "Playing",
+                DayKey = game.DayKey,
+                RemainingSeconds = remaining,
+                NextResetUtc = GameClock.NextResetUtc(now),
+                Correct = state.Letters.Count(l => l.Status == ParollaStatus.Correct),
+                Wrong = state.Letters.Count(l => l.Status == ParollaStatus.Wrong),
+                Failed = state.Letters.Count(l => l.Status == ParollaStatus.Failed),
+                Passed = state.Letters.Count(l => l.Status == ParollaStatus.Passed),
+                Points = game.Points,
+                Letters = state.Letters.Select(l => new ParollaLetterDto
+                {
+                    Letter = l.Letter,
+                    Status = l.Status.ToString(),
+                    Length = l.Answer.Length,
+                    Answer = ParollaEngine.IsFinal(l.Status) ? l.Answer : null,
+                }).ToList(),
+            };
+
+            if (!finished && state.Cursor >= 0 && state.Cursor < state.Letters.Count)
+            {
+                var current = state.Letters[state.Cursor];
+                dto.Current = new ParollaCurrentDto
+                {
+                    Letter = current.Letter,
+                    Hint = current.Hint,
+                    Length = current.Answer.Length,
+                    Round = ParollaEngine.IsSecondRound(state) ? 2 : 1,
+                };
+            }
+            return dto;
+        }
+    }
+
+    public enum ParollaAction { Guess, Pass }
+}

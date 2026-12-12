@@ -34,6 +34,8 @@ namespace WordWise.Application
                 _configuration.GetSection(AutoDiscoverySettings.SectionName));
             services.AddScoped<WordWise.Application.Features.Clips.Services.ClipDiscoveryRunner>();
             services.AddScoped<WordWise.Application.Features.Clips.Services.DiscoveryRunQuota>();
+            services.AddSingleton(TimeProvider.System);
+            services.AddScoped<WordWise.Application.Features.Games.Parolla.ParollaService>();
             services.Configure<WordAudioSettings>(
                 _configuration.GetSection(WordAudioSettings.SectionName));
 

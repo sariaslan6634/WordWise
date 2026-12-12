@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { ClipTicketRow, LanguageCheckStatus, WordCategoryCount, ReviewWord, LearnerClip, VideoClip, AdminUser, ApiEnvelope, AuthResponse, DashboardStats, DiscoveryRunStatus, PagedResponse, PendingContent, RemovedWord, SavedWord, UserProfile, VideoCandidate, VideoCandidateReview, WordDetail, WordSummary } from "./contracts";
+import type { ClipTicketRow, LanguageCheckStatus, WordCategoryCount, ReviewWord, LearnerClip, VideoClip, AdminUser, ApiEnvelope, AuthResponse, DashboardStats, DiscoveryRunStatus, PagedResponse, PendingContent, RemovedWord, SavedWord, ParollaState, RankingsResponse, StatsResponse, UserProfile, VideoCandidate, VideoCandidateReview, WordDetail, WordSummary } from "./contracts";
 
 export const apiBaseUrl = (process.env.WORDWISE_API_URL || "http://localhost:5271").replace(/\/$/, "");
 
@@ -115,4 +115,16 @@ export async function getRemovedWords(token?: string) {
 
 export async function getAdminTickets(token?: string, status: "open" | "resolved" = "open", page = 1, pageSize = 10) {
   return apiRequest<PagedResponse<ClipTicketRow>>(`/api/AdminTicket?status=${status}&page=${page}&pageSize=${pageSize}`, token);
+}
+
+export async function getParolla(token?: string) {
+  return apiRequest<ParollaState>("/api/Games/parolla", token);
+}
+
+export async function getMyStats(token?: string, days = 30) {
+  return apiRequest<StatsResponse>(`/api/Games/stats?days=${days}`, token);
+}
+
+export async function getRankings(token?: string, period: "today" | "week" | "all" = "today", game?: string) {
+  return apiRequest<RankingsResponse>(`/api/Games/rankings?period=${period}${game ? `&game=${encodeURIComponent(game)}` : ""}`, token);
 }

@@ -1,0 +1,260 @@
+using Microsoft.EntityFrameworkCore;
+using WordWise.Application.Common.Exceptions;
+using WordWise.Application.Features.Games;
+using WordWise.Application.Features.Games.Parolla;
+using WordWise.Application.Features.Games.Stats;
+using WordWise.Domain.Entities;
+using WordWise.Domain.Enums;
+using WordWise.Infrastructure.Persistence.Context;
+using Xunit;
+
+namespace WordWise.Tests;
+
+public class GamesTests
+{
+    private sealed class FakeTime(DateTimeOffset now) : TimeProvider
+    {
+        public DateTimeOffset Now { get; set; } = now;
+        public override DateTimeOffset GetUtcNow() => Now;
+    }
+
+    private static WordWiseDbContext CreateContext() =>
+        new(new DbContextOptionsBuilder<WordWiseDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+
+    // 2026-12-10 12:00 UTC = 15:00 Türkiye.
+    private static FakeTime Clock() => new(new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero));
+
+    private static async Task SeedWords(WordWiseDbContext context)
+    {
+        foreach (var letter in "abcdefghijklmnopqrstuvwxyz")
+            for (var i = 0; i < 3; i++)
+                context.Words.Add(new Word
+                {
+                    Text = $"{letter}{"abcdefg"[i]}rtle",
+                    Definition = "a long enough description of something very ordinary",
+                    IsPublished = true,
+                    IsApproved = true,
+                });
+        // Çekim biçimi ve cevabı açıklamada geçen kelime elenmeli.
+        context.Words.Add(new Word { Text = "zzzzz", Definition = "plural of zzzz", IsPublished = true });
+        await context.SaveChangesAsync();
+    }
+
+    private static string AnswerOf(WordWiseDbContext context, Guid userId, string letter) =>
+        ParollaState.FromJson(context.ParollaGames.Single(g => g.UserId == userId).StateJson)
+            .Letters.Single(l => l.Letter == letter).Answer;
+
+    [Fact]
+    public void Day_resets_at_midnight_turkey_time()
+    {
+        Assert.Equal("2026-12-10", GameClock.DayKey(new DateTime(2026, 12, 10, 20, 59, 0, DateTimeKind.Utc)));
+        Assert.Equal("2026-12-11", GameClock.DayKey(new DateTime(2026, 12, 10, 21, 0, 0, DateTimeKind.Utc)));
+        Assert.Equal(new DateTime(2026, 12, 10, 21, 0, 0, DateTimeKind.Utc), GameClock.NextResetUtc(new DateTime(2026, 12, 10, 12, 0, 0, DateTimeKind.Utc)));
+    }
+
+    [Fact]
+    public async Task Start_builds_one_question_per_letter_and_hides_answers()
+    {
+        await using var context = CreateContext();
+        await SeedWords(context);
+        var service = new ParollaService(context, Clock());
+        var userId = Guid.NewGuid();
+
+        Assert.Equal("NotStarted", (await service.GetAsync(userId, default)).Status);
+        var dto = await service.StartAsync(userId, default);
+
+        Assert.Equal("Playing", dto.Status);
+        Assert.Equal(26, dto.Letters.Count);
+        Assert.All(dto.Letters, l => Assert.Null(l.Answer));
+        Assert.Equal("A", dto.Current!.Letter);
+        Assert.Equal(1, dto.Current.Round);
+    }
+
+    [Fact]
+    public async Task Same_day_is_the_same_game_and_next_day_a_new_one()
+    {
+        await using var context = CreateContext();
+        await SeedWords(context);
+        var clock = Clock();
+        var service = new ParollaService(context, clock);
+        var userId = Guid.NewGuid();
+
+        await service.StartAsync(userId, default);
+        await service.StartAsync(userId, default);
+        Assert.Equal(1, await context.ParollaGames.CountAsync());
+
+        clock.Now = clock.Now.AddHours(10); // 22:00 UTC = ertesi gün (TR)
+        Assert.Equal("NotStarted", (await service.GetAsync(userId, default)).Status);
+        await service.StartAsync(userId, default);
+        Assert.Equal(2, await context.ParollaGames.CountAsync());
+    }
+
+    [Fact]
+    public async Task Correct_answer_scores_and_wrong_answer_fails_the_letter()
+    {
+        await using var context = CreateContext();
+        await SeedWords(context);
+        var service = new ParollaService(context, Clock());
+        var userId = Guid.NewGuid();
+        await service.StartAsync(userId, default);
+
+        var afterA = await service.ActAsync(userId, ParollaAction.Guess, "  " + AnswerOf(context, userId, "A").ToUpperInvariant() + " ", default);
+        Assert.Equal(1, afterA.Correct);
+        Assert.Equal(GamePoints.ParollaCorrect, afterA.Points);
+        Assert.Equal("B", afterA.Current!.Letter);
+
+        var afterB = await service.ActAsync(userId, ParollaAction.Guess, "nope", default);
+        Assert.Equal(1, afterB.Wrong);
+        Assert.Equal("C", afterB.Current!.Letter);
+        Assert.NotNull(afterB.Letters.Single(l => l.Letter == "B").Answer); // sonuçlanan harfin cevabı açılır
+
+        Assert.Equal(1, await context.GameResults.CountAsync(r => r.Success));
+        Assert.Equal(1, await context.GameResults.CountAsync(r => !r.Success));
+    }
+
+    [Fact]
+    public async Task Passed_letters_come_back_at_the_end_and_cannot_be_passed_twice()
+    {
+        await using var context = CreateContext();
+        await SeedWords(context);
+        var service = new ParollaService(context, Clock());
+        var userId = Guid.NewGuid();
+        await service.StartAsync(userId, default);
+
+        // A'yı pas geç, kalan 25 harfi doğru bil.
+        var dto = await service.ActAsync(userId, ParollaAction.Pass, null, default);
+        Assert.Equal(1, dto.Passed);
+        Assert.Equal(0, await context.GameResults.CountAsync()); // pas henüz sonuç değildir
+        while (dto.Current!.Letter != "A")
+            dto = await service.ActAsync(userId, ParollaAction.Guess, AnswerOf(context, userId, dto.Current.Letter), default);
+
+        Assert.Equal("A", dto.Current.Letter);
+        Assert.Equal(2, dto.Current.Round);
+        Assert.Equal(25, dto.Correct);
+
+        dto = await service.ActAsync(userId, ParollaAction.Pass, null, default); // ikinci turda pas = vazgeç
+        Assert.Equal("Finished", dto.Status);
+        Assert.Equal(1, dto.Failed);
+        Assert.Equal(25 * GamePoints.ParollaCorrect, dto.Points);
+        Assert.Equal(26, await context.GameResults.CountAsync());
+        await Assert.ThrowsAsync<BusinessException>(() => service.ActAsync(userId, ParollaAction.Pass, null, default));
+    }
+
+    [Fact]
+    public async Task Time_limit_fails_everything_that_is_left()
+    {
+        await using var context = CreateContext();
+        await SeedWords(context);
+        var clock = Clock();
+        var service = new ParollaService(context, clock);
+        var userId = Guid.NewGuid();
+        await service.StartAsync(userId, default);
+        await service.ActAsync(userId, ParollaAction.Guess, AnswerOf(context, userId, "A"), default);
+
+        clock.Now = clock.Now.AddSeconds(ParollaRules.TimeLimitSeconds + 1);
+        var dto = await service.GetAsync(userId, default);
+
+        Assert.Equal("Finished", dto.Status);
+        Assert.Equal(1, dto.Correct);
+        Assert.Equal(25, dto.Failed);
+        Assert.Equal(0, dto.RemainingSeconds);
+        Assert.Equal(26, await context.GameResults.CountAsync());
+    }
+
+    [Fact]
+    public async Task Puzzle_skips_inflections_and_definitions_that_give_the_answer_away()
+    {
+        Assert.False(ParollaPuzzleBuilder.IsGoodDefinition("cats", "plural of cat"));
+        Assert.False(ParollaPuzzleBuilder.IsGoodDefinition("apple", "an apple is a fruit that grows on trees"));
+        Assert.False(ParollaPuzzleBuilder.IsGoodDefinition("tree", "short"));
+        Assert.True(ParollaPuzzleBuilder.IsGoodDefinition("apple", "a round fruit with red or green skin"));
+        Assert.Equal(ParollaPuzzleBuilder.StableHash("2026-12-10A"), ParollaPuzzleBuilder.StableHash("2026-12-10A"));
+
+        await using var context = CreateContext();
+        await SeedWords(context);
+        var letters = await ParollaPuzzleBuilder.BuildAsync(context, "2026-12-10", default);
+        Assert.DoesNotContain(letters, l => l.Answer == "zzzzz");
+        Assert.Equal(26, letters.Count);
+    }
+
+    [Fact]
+    public async Task Writing_results_are_recorded_with_a_daily_point_cap_and_parolla_cannot_be_forged()
+    {
+        await using var context = CreateContext();
+        var handler = new RecordGameResultCommandHandler(context, Clock());
+        var userId = Guid.NewGuid();
+
+        Assert.Equal(GamePoints.WritingSolved, await handler.Handle(new RecordGameResultCommand(userId, GameType.Writing, true, "Hello there"), default));
+        Assert.Equal(0, await handler.Handle(new RecordGameResultCommand(userId, GameType.Writing, false, null), default));
+        await Assert.ThrowsAsync<BusinessException>(() => handler.Handle(new RecordGameResultCommand(userId, GameType.Parolla, true, null), default));
+
+        for (var i = 0; i < GamePoints.WritingDailyCap / GamePoints.WritingSolved; i++)
+            await handler.Handle(new RecordGameResultCommand(userId, GameType.Writing, true, null), default);
+        Assert.Equal(0, await handler.Handle(new RecordGameResultCommand(userId, GameType.Writing, true, null), default));
+        Assert.Equal(GamePoints.WritingDailyCap, await context.GameResults.SumAsync(r => r.Points));
+    }
+
+    [Fact]
+    public async Task Stats_group_by_day_and_game_and_details_are_per_user()
+    {
+        await using var context = CreateContext();
+        var clock = Clock();
+        var me = Guid.NewGuid();
+        var other = Guid.NewGuid();
+        var writing = new RecordGameResultCommandHandler(context, clock);
+        await writing.Handle(new RecordGameResultCommand(me, GameType.Writing, true, "one"), default);
+        await writing.Handle(new RecordGameResultCommand(me, GameType.Writing, true, "two"), default);
+        await writing.Handle(new RecordGameResultCommand(me, GameType.Writing, false, "three"), default);
+        await writing.Handle(new RecordGameResultCommand(other, GameType.Writing, true, "not mine"), default);
+
+        var stats = await new GetMyStatsQueryHandler(context, clock).Handle(new GetMyStatsQuery(me), default);
+        var day = Assert.Single(stats.Days);
+        Assert.Equal("2026-12-10", day.DayKey);
+        Assert.Equal(3, day.Total);
+        Assert.Equal(2, day.Success);
+        Assert.Equal(1, day.Fail);
+        var game = Assert.Single(day.Games);
+        Assert.Equal("Writing", game.Game);
+        Assert.Equal(2 * GamePoints.WritingSolved, game.Points);
+        Assert.Equal(3, Assert.Single(stats.Totals).Total);
+
+        var details = await new GetMyStatsDetailsQueryHandler(context)
+            .Handle(new GetMyStatsDetailsQuery(me, "2026-12-10", GameType.Writing), default);
+        Assert.Equal(new[] { "one", "two", "three" }, details.Select(d => d.Label));
+        await Assert.ThrowsAsync<BusinessException>(() => new GetMyStatsDetailsQueryHandler(context)
+            .Handle(new GetMyStatsDetailsQuery(me, "not-a-date", GameType.Writing), default));
+    }
+
+    [Fact]
+    public async Task Rankings_order_by_points_share_ranks_on_ties_and_show_my_row_outside_the_top()
+    {
+        await using var context = CreateContext();
+        var clock = Clock();
+        var names = new Dictionary<Guid, string>();
+        Guid NewUser(string name)
+        {
+            var user = new User { Name = name, Email = name + "@x.com" };
+            context.Users.Add(user);
+            names[user.Id] = name;
+            return user.Id;
+        }
+        var ayse = NewUser("Ayşe"); var can = NewUser("Can"); var deniz = NewUser("Deniz");
+        var writing = new RecordGameResultCommandHandler(context, clock);
+        for (var i = 0; i < 3; i++) await writing.Handle(new RecordGameResultCommand(ayse, GameType.Writing, true, null), default);
+        for (var i = 0; i < 3; i++) await writing.Handle(new RecordGameResultCommand(can, GameType.Writing, true, null), default);
+        await writing.Handle(new RecordGameResultCommand(deniz, GameType.Writing, true, null), default);
+
+        var handler = new GetRankingsQueryHandler(context, clock);
+        var board = await handler.Handle(new GetRankingsQuery(deniz, "today", null), default);
+
+        Assert.Equal(3, board.Top.Count);
+        Assert.Equal(new[] { 1, 1, 3 }, board.Top.Select(r => r.Rank));
+        Assert.Equal("Deniz", board.Top[2].Name);
+        Assert.True(board.Top[2].IsMe);
+        Assert.Null(board.Me);
+
+        var parolla = await handler.Handle(new GetRankingsQuery(deniz, "all", GameType.Parolla), default);
+        Assert.Empty(parolla.Top);
+        Assert.Null(parolla.Me);
+    }
+}

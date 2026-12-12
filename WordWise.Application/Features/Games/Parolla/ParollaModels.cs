@@ -1,0 +1,71 @@
+using System.Text.Json;
+
+namespace WordWise.Application.Features.Games.Parolla
+{
+    public enum ParollaStatus { Pending = 0, Correct = 1, Passed = 2, Wrong = 3, Failed = 4 }
+
+    public class ParollaLetter
+    {
+        public string Letter { get; set; } = string.Empty;
+        public Guid WordId { get; set; }
+        public string Answer { get; set; } = string.Empty;
+        public string Hint { get; set; } = string.Empty;
+        public ParollaStatus Status { get; set; }
+    }
+
+    public class ParollaState
+    {
+        public List<ParollaLetter> Letters { get; set; } = new();
+        /// <summary>Şu an sorulan harfin sırası; -1 ise oyun bitti.</summary>
+        public int Cursor { get; set; }
+
+        public string ToJson() => JsonSerializer.Serialize(this);
+
+        public static ParollaState FromJson(string json)
+        {
+            try { return JsonSerializer.Deserialize<ParollaState>(json) ?? new ParollaState(); }
+            catch (JsonException) { return new ParollaState(); }
+        }
+    }
+
+    public static class ParollaRules
+    {
+        public const int TimeLimitSeconds = 300;
+        public const int MinLetters = 10;
+    }
+
+    public class ParollaLetterDto
+    {
+        public string Letter { get; set; } = string.Empty;
+        public string Status { get; set; } = nameof(ParollaStatus.Pending);
+        public int Length { get; set; }
+        /// <summary>Yalnızca harf sonuçlandıysa (doğru / yanlış / vazgeçildi) dolu gelir.</summary>
+        public string? Answer { get; set; }
+    }
+
+    public class ParollaCurrentDto
+    {
+        public string Letter { get; set; } = string.Empty;
+        public string Hint { get; set; } = string.Empty;
+        public int Length { get; set; }
+        /// <summary>1: ilk tur. 2: pas geçilenler tekrar soruluyor (artık pas yok, yalnızca "vazgeç").</summary>
+        public int Round { get; set; } = 1;
+    }
+
+    public class ParollaDto
+    {
+        /// <summary>NotStarted, Playing, Finished.</summary>
+        public string Status { get; set; } = "NotStarted";
+        public string DayKey { get; set; } = string.Empty;
+        public int TimeLimitSeconds { get; set; } = ParollaRules.TimeLimitSeconds;
+        public int RemainingSeconds { get; set; } = ParollaRules.TimeLimitSeconds;
+        public DateTime NextResetUtc { get; set; }
+        public List<ParollaLetterDto> Letters { get; set; } = new();
+        public ParollaCurrentDto? Current { get; set; }
+        public int Correct { get; set; }
+        public int Wrong { get; set; }
+        public int Failed { get; set; }
+        public int Passed { get; set; }
+        public int Points { get; set; }
+    }
+}

@@ -34,6 +34,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return parsed.data as T;
 }
 
+/** Stats / puan için sonuç bildirimi (Writing: çözüldü ya da atlandı). Hata kullanıcıyı engellemez. */
+function reportResult(success: boolean, label: string) {
+  void request<number>("Games/results", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ game: "Writing", success, label }),
+  }).catch(() => undefined);
+}
+
 /** Videonun kendi altyazısı varsa cevap ekranda görünür; bu klipler yazma alıştırmasında kullanılmaz. */
 const usable = (items: LearnerClip[]) => items.filter((clip) => !clip.hasBurnedInCaptions && parseSentence(clip.text).length > 0);
 
@@ -168,8 +177,9 @@ export default function WritingPractice({ initialClips }: { initialClips: Learne
     if (!correct || done) return;
     setDone(true);
     setSolved((count) => count + 1);
+    reportResult(true, clip?.text ?? "");
     timer.current = setTimeout(() => { timer.current = null; goTo(index + 1); }, NEXT_DELAY_MS);
-  }, [correct, done, goTo, index]);
+  }, [correct, done, goTo, index, clip]);
 
   function onChange(next: string) {
     if (done) return;
@@ -334,7 +344,7 @@ export default function WritingPractice({ initialClips }: { initialClips: Learne
             {repeat && !done && <span className="write-plays" title="Kaçıncı oynatma">▶ {Math.min(playNo, 3)}/3</span>}
             <span className="write-progress">{index + 1} / {clips.length}{done ? " · Doğru! 🎉" : ""}</span>
             <span className="write-score">Çözülen: {solved}</span>
-            <button type="button" className="cinema-button" onClick={() => goTo(index + 1)}>{done ? "Sonraki →" : "Atla →"}</button>
+            <button type="button" className="cinema-button" onClick={() => { if (!done && clip) reportResult(false, clip.text); goTo(index + 1); }}>{done ? "Sonraki →" : "Atla →"}</button>
           </div>
         </div>
       </div>

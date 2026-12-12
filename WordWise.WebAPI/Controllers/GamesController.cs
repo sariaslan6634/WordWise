@@ -1,0 +1,80 @@
+using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+using WordWise.Application.Common.Exceptions;
+using WordWise.Application.Common.Models;
+using WordWise.Application.Features.Games.Parolla;
+using WordWise.Application.Features.Games.Stats;
+using WordWise.Domain.Enums;
+
+namespace WordWise.WebAPI.Controllers
+{
+    /// <summary>Oyunlar (Parolla), Writing sonuç kaydı, istatistikler ve sıralama.</summary>
+    [Route("api/[controller]")]
+    [ApiController]
+    [Authorize]
+    public class GamesController(IMediator _mediator) : ControllerBase
+    {
+        private Guid UserId => Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+
+        public record ParollaGuessRequest(string? Answer);
+        public record GameResultRequest(string Game, bool Success, string? Label);
+
+        private static GameType ParseGame(string? value) =>
+            Enum.TryParse<GameType>(value, true, out var game) && Enum.IsDefined(game)
+                ? game
+                : throw new BusinessException("Bilinmeyen oyun.");
+
+        // ---- Parolla ----
+
+        [HttpGet("parolla")]
+        [ProducesResponseType(typeof(ApiResponse<ParollaDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> Parolla(CancellationToken cancellationToken) =>
+            Ok(ApiResponse<ParollaDto>.Ok(await _mediator.Send(new GetParollaQuery(UserId), cancellationToken)));
+
+        [HttpPost("parolla/start")]
+        [ProducesResponseType(typeof(ApiResponse<ParollaDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> StartParolla(CancellationToken cancellationToken) =>
+            Ok(ApiResponse<ParollaDto>.Ok(await _mediator.Send(new StartParollaCommand(UserId), cancellationToken)));
+
+        [HttpPost("parolla/guess")]
+        [ProducesResponseType(typeof(ApiResponse<ParollaDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> Guess([FromBody] ParollaGuessRequest request, CancellationToken cancellationToken) =>
+            Ok(ApiResponse<ParollaDto>.Ok(await _mediator.Send(new ParollaActionCommand(UserId, ParollaAction.Guess, request.Answer), cancellationToken)));
+
+        [HttpPost("parolla/pass")]
+        [ProducesResponseType(typeof(ApiResponse<ParollaDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> Pass(CancellationToken cancellationToken) =>
+            Ok(ApiResponse<ParollaDto>.Ok(await _mediator.Send(new ParollaActionCommand(UserId, ParollaAction.Pass), cancellationToken)));
+
+        // ---- Sonuç kaydı (yalnızca Writing) ----
+
+        [HttpPost("results")]
+        [ProducesResponseType(typeof(ApiResponse<int>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> RecordResult([FromBody] GameResultRequest request, CancellationToken cancellationToken)
+        {
+            var points = await _mediator.Send(new RecordGameResultCommand(UserId, ParseGame(request.Game), request.Success, request.Label), cancellationToken);
+            return Ok(ApiResponse<int>.Ok(points, "Sonuç kaydedildi."));
+        }
+
+        // ---- İstatistik / sıralama ----
+
+        [HttpGet("stats")]
+        [ProducesResponseType(typeof(ApiResponse<StatsDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> Stats([FromQuery] int days = 30, CancellationToken cancellationToken = default) =>
+            Ok(ApiResponse<StatsDto>.Ok(await _mediator.Send(new GetMyStatsQuery(UserId, days), cancellationToken)));
+
+        [HttpGet("stats/details")]
+        [ProducesResponseType(typeof(ApiResponse<List<StatsDetailDto>>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> StatsDetails([FromQuery] string day, [FromQuery] string game, CancellationToken cancellationToken) =>
+            Ok(ApiResponse<List<StatsDetailDto>>.Ok(await _mediator.Send(new GetMyStatsDetailsQuery(UserId, day, ParseGame(game)), cancellationToken)));
+
+        [HttpGet("rankings")]
+        [ProducesResponseType(typeof(ApiResponse<RankingsDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> Rankings([FromQuery] string period = "today", [FromQuery] string? game = null, CancellationToken cancellationToken = default) =>
+            Ok(ApiResponse<RankingsDto>.Ok(
+                await _mediator.Send(new GetRankingsQuery(UserId, period, string.IsNullOrWhiteSpace(game) ? null : ParseGame(game)), cancellationToken)));
+    }
+}

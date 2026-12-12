@@ -1,0 +1,26 @@
+using MediatR;
+
+namespace WordWise.Application.Features.Games.Parolla
+{
+    public record GetParollaQuery(Guid UserId) : IRequest<ParollaDto>;
+    public record StartParollaCommand(Guid UserId) : IRequest<ParollaDto>;
+    public record ParollaActionCommand(Guid UserId, ParollaAction Action, string? Answer = null) : IRequest<ParollaDto>;
+
+    public class GetParollaQueryHandler(ParollaService _service) : IRequestHandler<GetParollaQuery, ParollaDto>
+    {
+        public Task<ParollaDto> Handle(GetParollaQuery request, CancellationToken cancellationToken) =>
+            _service.GetAsync(request.UserId, cancellationToken);
+    }
+
+    public class StartParollaCommandHandler(ParollaService _service) : IRequestHandler<StartParollaCommand, ParollaDto>
+    {
+        public Task<ParollaDto> Handle(StartParollaCommand request, CancellationToken cancellationToken) =>
+            _service.StartAsync(request.UserId, cancellationToken);
+    }
+
+    public class ParollaActionCommandHandler(ParollaService _service) : IRequestHandler<ParollaActionCommand, ParollaDto>
+    {
+        public Task<ParollaDto> Handle(ParollaActionCommand request, CancellationToken cancellationToken) =>
+            _service.ActAsync(request.UserId, request.Action, request.Answer, cancellationToken);
+    }
+}

@@ -301,3 +301,29 @@ export interface LanguageCheckStatus { pendingVideos: number; pendingClips: numb
 export interface FlaggedVideo { youtubeId: string; title?: string | null; reason: string; clipCount: number }
 export interface LanguageCheckResult { checkedVideos: number; unverifiedVideos: number; flaggedVideos: number; clipsDeactivated: number; remainingVideos: number; flagged: FlaggedVideo[] }
 
+
+// ---- Oyunlar (Parolla), istatistik ve sıralama ----
+export type GameKey = "Writing" | "Parolla";
+export type ParollaLetterStatus = "Pending" | "Correct" | "Passed" | "Wrong" | "Failed";
+export interface ParollaLetter { letter: string; status: ParollaLetterStatus; length: number; answer?: string | null }
+export interface ParollaCurrent { letter: string; hint: string; length: number; round: 1 | 2 }
+export interface ParollaState {
+  status: "NotStarted" | "Playing" | "Finished";
+  dayKey: string;
+  timeLimitSeconds: number;
+  remainingSeconds: number;
+  nextResetUtc: string;
+  letters: ParollaLetter[];
+  current?: ParollaCurrent | null;
+  correct: number;
+  wrong: number;
+  failed: number;
+  passed: number;
+  points: number;
+}
+export interface StatsGame { game: GameKey; total: number; success: number; fail: number; points: number }
+export interface StatsDay { dayKey: string; total: number; success: number; fail: number; points: number; games: StatsGame[] }
+export interface StatsResponse { today: string; days: StatsDay[]; totals: StatsGame[] }
+export interface StatsDetail { label: string; success: boolean; points: number; at: string }
+export interface RankingRow { rank: number; name: string; points: number; success: number; total: number; isMe: boolean }
+export interface RankingsResponse { period: "today" | "week" | "all"; game?: GameKey | null; top: RankingRow[]; me?: RankingRow | null }
