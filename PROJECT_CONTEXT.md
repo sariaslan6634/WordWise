@@ -143,7 +143,20 @@ The 480p QC change, dark theme, volume/replay UI, Wiktionary importer and pronun
 
 ## Ertelenenler / Yapılacaklar (TODO)
 - [ ] **Telaffuz sesi herkes için çalışsın:** Kaydı olmayan kelimelerde (örn. `did`, `challenges`) ses şu an tarayıcının sesli okumasına (speechSynthesis) bağlı; kullanıcının bilgisayarında/tarayıcısında İngilizce ses yoksa (özellikle Brave) Türkçe okur ya da susar. Geliştirici bilgisayarında İngilizce ses paketi kurularak geçici çözüldü. Kalıcı çözüm: sunucuda ses üretimi (Piper kodu hazır, `WordAudio:TtsExecutable/TtsModel` ayarlarıyla açılır, kurulum notları yukarıda) ya da bulut TTS; ya da önceden üretilmiş ses dosyaları.
-- [ ] Admin: öğrenci klip bildirimlerini işleme ekranı.
+- [x] Admin: öğrenci klip bildirimlerini işleme ekranı. (Ticket sistemi olarak yapıldı.)
+
+### Yeni yapılacaklar (2026-12-12, kullanıcı listesi)
+1. [ ] **Parolla (A–Z kelime oyunu):** Her harf için o harfle başlayan bir kelimenin açıklaması gösterilir, oyuncu kelimeyi tahmin eder. Bilirse harf yeşil, pass derse turuncu; tüm harfler bitince pass'lenenler sona tekrar gösterilir. Süre (sayaç) eklenecek. Oyun sonunda istatistikler görünecek.
+2. [ ] **5 harfli kelime oyunu (Wordle benzeri):** Gizli 5 harfli kelime (örn. "Spend"). Oyuncu doğrudan tahmin eder; harf kelimede var ama yeri yanlışsa turuncu, doğru yerdeyse yeşil. Kelime listesi 5 harfli İngilizce kelimelerden.
+3. [ ] **Google ile giriş:** Frontend'de "Google ile devam et" (Google Identity Services) → `POST /api/Auth/google` (id_token doğrulama, `Google.Apis.Auth`) → mevcut JWT üretilir. `User.GoogleSubject` eklenecek (migration yerelde). Doğrulanmış e-posta ile mevcut hesaba bağlanır; admin girişi Google'a açılmaz. Gerekli: Google Cloud'da OAuth Client ID (Web).
+4. [ ] **Kelime Tekarı yerinin değişmesi:** Kayıtlı kelimelerle antrenman (Kelime Tekarı) mevcut yerinden kaldırılıp "Kayıtlı kelimeler" sayfasında bir yere taşınacak.
+5. [ ] **Kelime Avı:** Rastgele kelimeler gelir, kullanıcı "biliyorum / bilmiyorum" işaretler. Kelimelerde **Türkçe anlam** da gösterilmeli (açıklama İngilizce olsa bile, yeni başlayan kullanıcı için).
+6. [ ] **E-posta doğrulama süresi (1 gün):** Doğrulanmamış hesaplarda 24 saatlik bekleme; sitenin en üstünde bilgi çubuğu ("E-posta aktif değil, onaylamak için 12 saat 53 dakikanız kaldı"). Süre dolarsa giriş engellenir ve bir pencere açılır: "E-postayı onayla" butonu → e-postaya gelen kodu yazıp onaylama.
+7. [ ] **Yük testi:** ~100 eşzamanlı aktif kullanıcıda sistemin çökmediğini ve isteklerin kaç saniyede cevaplandığını ölçmek (k6 / bombardier / NBomber vb.; ana uçlar: giriş, klip listesi, kelime sayfası, by-word).
+8. [ ] **Oyunlar 24 saatte resetlensin + puan sistemi:** 1. ve 2. maddedeki oyunlar 24 saat sonra sıfırlanır (günlük oyun). Puan kazanma eklenir; giriş/puan altyapısı buna bağlanır (ayrıca Writing ipucu da puana bağlanabilir).
+9. [ ] **Profil menüsü:** Sağ üstte profil resmine basınca menü: Ayarlar, Stats, Scores and Rankings. Stats ekranında gün bazında Total / Success / Fail ve yanlarında "Show Details" (örn. Writing: 5 denemenin 2'si başarılı, 3'ü başarısız; Parolla: 32 harften 16 başarılı, 16 başarısız).
+
+Önerilen sıra: 8 ve 9'un veri modeli (günlük oyun sonucu + puan + istatistik tabloları) önce tasarlanmalı; 1, 2 ve 5 bunun üstüne kurulur. 3 ve 6 (kimlik doğrulama) birbirine yakın, birlikte yapılabilir. 7 en sona.
 - [ ] Mod 2: boşluk doldurma.
 - [ ] İsteğe bağlı: `--freq-file` ile kalan CEFR'ler, defterde CEFR filtresi, silinen kelimede "geri al" iyileştirmeleri.
 - [ ] Eski kliplerde zamanlama kayması: tahmini kelime zamanlı yayındaki klipleri kaldırmak için SQL notu yukarıda ("Listening: kaynak bilgisi…" bölümü).
