@@ -105,7 +105,6 @@ export default function ParollaGame({ initial }: { initial: ParollaState }) {
   const [insights, setInsights] = useState<ParollaInsights | null>(null);
   const [hinting, setHinting] = useState(false);
   const [hintKey, setHintKey] = useState<HintKey | null>(null);
-  const [hintKeyOn, setHintKeyOn] = useState(false);
   const [capturing, setCapturing] = useState(false);
   const [keyError, setKeyError] = useState("");
 
@@ -151,17 +150,12 @@ export default function ParollaGame({ initial }: { initial: ParollaState }) {
       const saved = JSON.parse(localStorage.getItem(KEY_STORAGE) ?? "null") as HintKey | null;
       if (saved && typeof saved.code === "string" && typeof saved.label === "string") {
         setHintKey(saved);
-        setHintKeyOn(localStorage.getItem(KEY_ON_STORAGE) !== "0");
       }
     } catch { /* yok say */ }
   }, []);
   function saveHintKey(next: HintKey) {
-    setHintKey(next); setHintKeyOn(true);
+    setHintKey(next);
     try { localStorage.setItem(KEY_STORAGE, JSON.stringify(next)); localStorage.setItem(KEY_ON_STORAGE, "1"); } catch { /* yok say */ }
-  }
-  function toggleHintKey(next: boolean) {
-    setHintKeyOn(next);
-    try { localStorage.setItem(KEY_ON_STORAGE, next ? "1" : "0"); } catch { /* yok say */ }
   }
 
   // Tuş atama: bir sonraki tuş kısayol olur (Esc iptal).
@@ -181,7 +175,7 @@ export default function ParollaGame({ initial }: { initial: ParollaState }) {
 
   // Kısayol tuşu: basınca ipucu verir (kutuya odaklı olmasa da).
   useEffect(() => {
-    if (!playing || !hintKeyOn || !hintKey || capturing) return;
+    if (!playing || !hintKey || capturing) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.code !== hintKey.code || event.repeat) return;
       event.preventDefault();
@@ -189,7 +183,7 @@ export default function ParollaGame({ initial }: { initial: ParollaState }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [playing, hintKeyOn, hintKey, capturing]);
+  }, [playing, hintKey, capturing]);
 
   // Oyun bitince diğer oyuncularla karşılaştırma ve kelime bazlı bilinme oranları alınır.
   useEffect(() => {
@@ -284,13 +278,10 @@ export default function ParollaGame({ initial }: { initial: ParollaState }) {
       <small className="parolla-note">Doğru yazınca kendiliğinden geçer · Enter: cevabı onayla</small>
       {error && <p className="cinema-error" role="alert">{error}</p>}
       <div className="parolla-actions">
-        <button type="button" className="cinema-button write-hint" onClick={() => void takeHint()} disabled={busy || hinting}>💡 İpucu{hintKeyOn && hintKey ? <kbd className="write-kbd">{hintKey.label}</kbd> : null}</button>
+        <button type="button" className="cinema-button write-hint" onClick={() => void takeHint()} disabled={busy || hinting}>💡 İpucu{hintKey ? <kbd className="write-kbd">{hintKey.label}</kbd> : null}</button>
         <button type="button" className="cinema-button" onClick={() => void act("pass")} disabled={busy}>{current.round === 2 ? "Vazgeç" : "Pas"}</button>
       </div>
       <div className="parolla-tools">
-        <label className="cinema-switch write-repeat" title={hintKey ? "Kısayol tuşunu aç/kapat" : "Önce bir tuş ata"}>
-          <input type="checkbox" role="switch" checked={hintKeyOn && !!hintKey} disabled={!hintKey} onChange={(event) => toggleHintKey(event.target.checked)}/><span>İpucu kısayolu</span>
-        </label>
         <button type="button" className={`cinema-button write-key${capturing ? " is-capturing" : ""}`} onClick={() => { setKeyError(""); setCapturing((value) => !value); }} aria-label="İpucu kısayol tuşunu değiştir">
           {capturing ? "Bir tuşa bas… (Esc: iptal)" : hintKey ? `⌨ ${hintKey.label} · değiştir` : "⌨ Tuş ata"}
         </button>
