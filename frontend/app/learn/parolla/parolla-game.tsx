@@ -180,7 +180,9 @@ export default function ParollaGame({ initial }: { initial: ParollaState }) {
       <p className="clock-score">{state.points}<small> puan</small></p>
       <p className="clock-sub">Doğru {state.correct} · Yanlış {state.wrong} · Başarısız {state.failed}</p>
     </Dial>
-    <p className="stats-note" suppressHydrationWarning>Yeni oyun {resetText} sonra açılır. <Link href="/learn/stats">Stats</Link> · <Link href="/learn/rankings">Sıralama</Link></p>
+    {state.canRestart && <button type="button" className="button" onClick={() => void act("start")} disabled={busy}>{busy ? "Hazırlanıyor…" : "Yeniden başla"}</button>}
+    {error && <p className="cinema-error" role="alert">{error}</p>}
+    <p className="stats-note" suppressHydrationWarning>{state.canRestart ? "Test modu: istediğin kadar tekrar oynayabilirsin. " : `Yeni oyun ${resetText} sonra açılır. `} <Link href="/learn/stats">Stats</Link> · <Link href="/learn/rankings">Sıralama</Link></p>
     <details className="parolla-details">
       <summary>Detaylar</summary>
       <ul className="parolla-answers">

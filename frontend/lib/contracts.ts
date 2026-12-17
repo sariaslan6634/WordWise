@@ -310,6 +310,7 @@ export interface ParollaCurrent { letter: string; hint: string; length: number; 
 export interface ParollaState {
   status: "NotStarted" | "Playing" | "Finished";
   dayKey: string;
+  canRestart?: boolean;
   timeLimitSeconds: number;
   remainingSeconds: number;
   nextResetUtc: string;

@@ -295,4 +295,31 @@ public class GamesTests
         Assert.Equal(answer[..3], (await service.HintAsync(userId, hint.Prefix, default)).Prefix); // sınırsız
         Assert.Equal(0, await context.GameResults.CountAsync()); // ipucu sonuç yazmaz
     }
+
+    [Fact]
+    public async Task Unlimited_mode_lets_a_finished_game_restart_but_normal_mode_does_not()
+    {
+        await using var context = CreateContext();
+        await SeedWords(context);
+        var userId = Guid.NewGuid();
+        var options = Microsoft.Extensions.Options.Options.Create(new WordWise.Application.Common.Settings.GameSettings { ParollaUnlimited = true });
+        var clock = Clock();
+        var service = new ParollaService(context, clock, options);
+
+        await service.StartAsync(userId, default);
+        clock.Now = clock.Now.AddSeconds(ParollaRules.TimeLimitSeconds + 1);
+        Assert.True((await service.GetAsync(userId, default)).CanRestart);
+
+        var again = await service.StartAsync(userId, default);
+        Assert.Equal("Playing", again.Status);
+        Assert.Equal(0, again.Correct);
+        Assert.Equal(1, await context.ParollaGames.CountAsync()); // aynı satır sıfırlandı
+
+        var normal = new ParollaService(context, clock);
+        clock.Now = clock.Now.AddSeconds(ParollaRules.TimeLimitSeconds + 1);
+        var finished = await normal.GetAsync(userId, default);
+        Assert.Equal("Finished", finished.Status);
+        Assert.False(finished.CanRestart);
+        Assert.Equal("Finished", (await normal.StartAsync(userId, default)).Status); // normal modda yeniden başlamaz
+    }
 }

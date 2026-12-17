@@ -1,14 +1,18 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using WordWise.Application.Common.Exceptions;
 using WordWise.Application.Common.Interfaces;
+using WordWise.Application.Common.Settings;
 using WordWise.Domain.Entities;
 using WordWise.Domain.Enums;
 
 namespace WordWise.Application.Features.Games.Parolla
 {
     /// <summary>Günlük Parolla oyununun yaşam döngüsü: durum, başlatma, tahmin / pas, süre dolması.</summary>
-    public class ParollaService(IWordWiseDbContext _context, TimeProvider _time)
+    public class ParollaService(IWordWiseDbContext _context, TimeProvider _time, IOptions<GameSettings>? _settings = null)
     {
+        private bool Unlimited => _settings?.Value.ParollaUnlimited ?? false;
+
         public async Task<ParollaDto> GetAsync(Guid userId, CancellationToken ct)
         {
             var now = _time.GetUtcNow().UtcDateTime;
@@ -28,15 +32,28 @@ namespace WordWise.Application.Features.Games.Parolla
         {
             var now = _time.GetUtcNow().UtcDateTime;
             var existing = await FindTodayAsync(userId, now, ct);
-            if (existing is not null) return await GetAsync(userId, ct);
+            // Test modu: biten oyun yeniden başlatılabilir (kullanıcı+gün tek satır olduğu için aynı satır sıfırlanır).
+            var restart = Unlimited && existing is not null && existing.FinishedAt is not null;
+            if (existing is not null && !restart) return await GetAsync(userId, ct);
 
             var day = GameClock.DayKey(now);
-            var letters = await ParollaPuzzleBuilder.BuildAsync(_context, day, ct);
+            // Test modunda her seferinde farklı sorular gelsin diye tohum rastgeleleşir; normalde gün+harf sabittir.
+            var letters = await ParollaPuzzleBuilder.BuildAsync(_context, Unlimited ? day + Guid.NewGuid().ToString("N") : day, ct);
             if (letters.Count < ParollaRules.MinLetters)
                 throw new BusinessException("Parolla için yeterli kelime yok. Önce kelime havuzunu doldurun.");
 
             var state = new ParollaState { Letters = letters };
             state.Cursor = ParollaEngine.Next(state, -1);
+            if (restart)
+            {
+                existing!.StartedAt = now;
+                existing.FinishedAt = null;
+                existing.StateJson = state.ToJson();
+                existing.Points = 0;
+                existing.UpdatedAt = now;
+                await _context.SaveChangesAsync(ct);
+                return ToDto(existing, state, now);
+            }
             var game = new ParollaGame { UserId = userId, DayKey = day, StartedAt = now, StateJson = state.ToJson() };
             _context.ParollaGames.Add(game);
             try
@@ -160,7 +177,7 @@ namespace WordWise.Application.Features.Games.Parolla
             NextResetUtc = GameClock.NextResetUtc(now),
         };
 
-        private static ParollaDto ToDto(ParollaGame game, ParollaState state, DateTime now)
+        private ParollaDto ToDto(ParollaGame game, ParollaState state, DateTime now)
         {
             var finished = game.FinishedAt is not null;
             var elapsedUntil = finished ? game.FinishedAt!.Value : now;
@@ -169,6 +186,7 @@ namespace WordWise.Application.Features.Games.Parolla
             var dto = new ParollaDto
             {
                 Status = finished ? "Finished" : "Playing",
+                CanRestart = finished && Unlimited,
                 DayKey = game.DayKey,
                 RemainingSeconds = remaining,
                 NextResetUtc = GameClock.NextResetUtc(now),

@@ -22,6 +22,10 @@ builder.Services.AddControllers();
 // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
 
 builder.Services.AddApplicationService(builder.Configuration);
+// Geliştirme ortamında Parolla sınırsız tekrar oynanır (test için); "Games:ParollaUnlimited": false ile kapatılır. Canlıda varsayılan kapalıdır.
+if (builder.Environment.IsDevelopment())
+    builder.Services.PostConfigure<WordWise.Application.Common.Settings.GameSettings>(o =>
+        o.ParollaUnlimited = builder.Configuration.GetValue("Games:ParollaUnlimited", true));
 builder.Services.AddInfrastructureServices(builder.Configuration);
 
 

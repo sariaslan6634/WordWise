@@ -63,6 +63,8 @@ namespace WordWise.Application.Features.Games.Parolla
         /// <summary>NotStarted, Playing, Finished.</summary>
         public string Status { get; set; } = "NotStarted";
         public string DayKey { get; set; } = string.Empty;
+        /// <summary>Test modu: oyun bitince "Yeniden başla" gösterilir.</summary>
+        public bool CanRestart { get; set; }
         public int TimeLimitSeconds { get; set; } = ParollaRules.TimeLimitSeconds;
         public int RemainingSeconds { get; set; } = ParollaRules.TimeLimitSeconds;
         public DateTime NextResetUtc { get; set; }
