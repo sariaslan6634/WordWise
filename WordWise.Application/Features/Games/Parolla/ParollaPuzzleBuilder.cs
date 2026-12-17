@@ -13,6 +13,7 @@ namespace WordWise.Application.Features.Games.Parolla
     {
         private const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
         private const int CandidatesPerLetter = 12;
+        private static readonly (int Min, int Max)[] LengthRanges = { (3, 10), (2, 14) };
 
         // Wiktionary'de sık geçen, soru olmaya uygun olmayan "çekim / türev" açıklamaları.
         private static readonly string[] BadDefinitionStarts =
@@ -50,16 +51,23 @@ namespace WordWise.Application.Features.Games.Parolla
             foreach (var ch in Alphabet)
             {
                 var lower = ch.ToString().ToLowerInvariant();
-                IQueryable<Word> pool = context.Words
-                    .Where(w => w.IsPublished && !w.IsDeleted && w.Definition != "" && w.Text.Length >= 4 && w.Text.Length <= 9 && w.Text.StartsWith(lower));
+                Candidate? picked = null;
 
-                var total = await pool.CountAsync(cancellationToken);
-                if (total == 0) continue;
+                // Önce kısa, tanıdık kelimeler (car, big…); o harfte yoksa (q, x, z…) aralık genişler.
+                foreach (var (minLength, maxLength) in LengthRanges)
+                {
+                    IQueryable<Word> pool = context.Words
+                        .Where(w => w.IsPublished && !w.IsDeleted && w.Definition != "" && w.Text.Length >= minLength && w.Text.Length <= maxLength && w.Text.StartsWith(lower));
 
-                var start = (int)(StableHash(dayKey + ch) % (uint)total);
-                var picked = Pick(await pool.OrderBy(w => w.Id).Skip(start).Take(CandidatesPerLetter).Select(w => new Candidate(w.Id, w.Text, w.Definition)).ToListAsync(cancellationToken));
-                if (picked is null && start > 0)
-                    picked = Pick(await pool.OrderBy(w => w.Id).Take(CandidatesPerLetter).Select(w => new Candidate(w.Id, w.Text, w.Definition)).ToListAsync(cancellationToken));
+                    var total = await pool.CountAsync(cancellationToken);
+                    if (total == 0) continue;
+
+                    var start = (int)(StableHash(dayKey + ch) % (uint)total);
+                    picked = Pick(await pool.OrderBy(w => w.Id).Skip(start).Take(CandidatesPerLetter).Select(w => new Candidate(w.Id, w.Text, w.Definition)).ToListAsync(cancellationToken));
+                    if (picked is null && start > 0)
+                        picked = Pick(await pool.OrderBy(w => w.Id).Take(CandidatesPerLetter).Select(w => new Candidate(w.Id, w.Text, w.Definition)).ToListAsync(cancellationToken));
+                    if (picked is not null) break;
+                }
                 if (picked is null) continue;
 
                 letters.Add(new ParollaLetter

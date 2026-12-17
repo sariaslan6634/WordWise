@@ -2,15 +2,30 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { browserApi } from "@/lib/browser-api";
-import type { ParollaState } from "@/lib/contracts";
+import type { ParollaLetter, ParollaState } from "@/lib/contracts";
 
 const STATUS_LABEL: Record<string, string> = { Pending: "Sorulmadı", Correct: "Doğru", Passed: "Pas", Wrong: "Yanlış", Failed: "Başarısız" };
+const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 function untilReset(nextResetUtc: string, now: number) {
   const minutes = Math.max(0, Math.ceil((new Date(nextResetUtc).getTime() - now) / 60000));
   return `${Math.floor(minutes / 60)} sa ${minutes % 60} dk`;
+}
+
+/** Duvar saati: harfler rakamların yerinde (en üstte ilk harf, saat yönünde); ortası çocuk olarak verilir. */
+function Dial({ letters, current, children }: { letters: Pick<ParollaLetter, "letter" | "status">[]; current?: string; children: ReactNode }) {
+  return <div className="clock-dial">
+    <ol className="clock-letters" aria-label="Harfler">
+      {letters.map((item, index) => <li key={item.letter}
+        className={`clock-letter is-${item.status.toLowerCase()}${current === item.letter ? " is-current" : ""}`}
+        style={{ "--angle": `${(index * 360) / letters.length}deg` } as CSSProperties}
+        title={`${item.letter} · ${STATUS_LABEL[item.status]}`}>{item.letter}</li>)}
+    </ol>
+    <div className="clock-center">{children}</div>
+  </div>;
 }
 
 export default function ParollaGame({ initial }: { initial: ParollaState }) {
@@ -69,61 +84,57 @@ export default function ParollaGame({ initial }: { initial: ParollaState }) {
 
   const resetText = untilReset(state.nextResetUtc, now);
 
-  if (state.status === "NotStarted") return <div className="parolla-intro">
-    <p>Her harf için o harfle başlayan bir kelimenin açıklaması gelir; kelimeyi bul. Bildiğin harf <b className="p-green">yeşil</b>, pas geçtiğin <b className="p-orange">turuncu</b> olur; pas geçilenler en sonda tekrar sorulur. Yanlış cevap <b className="p-red">kırmızıdır</b>.</p>
-    <ul>
-      <li suppressHydrationWarning>Süre: <b>{clock(state.timeLimitSeconds)}</b> (Başla’ya basınca işlemeye başlar)</li>
-      <li>Her doğru harf <b>10 puan</b></li>
-      <li suppressHydrationWarning>Günde bir kez oynanır; yeni oyun {resetText} sonra (00:00, Türkiye saati)</li>
-    </ul>
+  // Başlamadan: saat yüzü ve ortada yalnızca "Başla" (süre Başla'ya basınca işler).
+  if (state.status === "NotStarted") return <div className="parolla-stage">
+    <Dial letters={ALPHABET.map((letter) => ({ letter, status: "Pending" as const }))}>
+      <button type="button" className="button clock-start" onClick={() => void act("start")} disabled={busy}>{busy ? "Hazırlanıyor…" : "Başla"}</button>
+    </Dial>
     {error && <p className="cinema-error" role="alert">{error}</p>}
-    <button type="button" className="button" onClick={() => void act("start")} disabled={busy}>{busy ? "Hazırlanıyor…" : "Başla"}</button>
   </div>;
 
-  const ring = <ol className="parolla-ring" aria-label="Harfler">
-    {state.letters.map((letter) => <li key={letter.letter}
-      className={`parolla-letter is-${letter.status.toLowerCase()}${playing && state.current?.letter === letter.letter ? " is-current" : ""}`}
-      title={`${letter.letter} · ${STATUS_LABEL[letter.status]}`}>{letter.letter}</li>)}
-  </ol>;
-
-  if (state.status === "Finished") return <div className="parolla-finish">
-    {ring}
-    <div className="parolla-summary">
-      <h2>Bugünkü Parolla bitti</h2>
-      <p className="stats-numbers">
-        <span className="is-success">Doğru <b>{state.correct}</b></span>
-        <span className="is-fail">Yanlış <b>{state.wrong}</b></span>
-        <span className="is-fail">Başarısız <b>{state.failed}</b></span>
-        <span>Puan <b>{state.points}</b></span>
-      </p>
-      <p className="stats-note" suppressHydrationWarning>Yeni oyun {resetText} sonra açılır. <Link href="/learn/stats">Stats</Link> · <Link href="/learn/rankings">Sıralama</Link></p>
-    </div>
-    <ul className="parolla-answers">
-      {state.letters.map((letter) => <li key={letter.letter} className={`is-${letter.status.toLowerCase()}`}><b>{letter.letter}</b> {letter.answer ?? "—"} <small>{STATUS_LABEL[letter.status]}</small></li>)}
-    </ul>
+  if (state.status === "Finished") return <div className="parolla-stage">
+    <Dial letters={state.letters}>
+      <small className="clock-prompt">Bugünkü Parolla bitti</small>
+      <p className="clock-score">{state.points}<small> puan</small></p>
+      <p className="clock-sub">Doğru {state.correct} · Yanlış {state.wrong} · Başarısız {state.failed}</p>
+    </Dial>
+    <p className="stats-note" suppressHydrationWarning>Yeni oyun {resetText} sonra açılır. <Link href="/learn/stats">Stats</Link> · <Link href="/learn/rankings">Sıralama</Link></p>
+    <details className="parolla-details">
+      <summary>Detaylar</summary>
+      <ul className="parolla-answers">
+        {state.letters.map((letter) => <li key={letter.letter} className={`is-${letter.status.toLowerCase()}`}><b>{letter.letter}</b> {letter.answer ?? "—"} <small>{STATUS_LABEL[letter.status]}</small></li>)}
+      </ul>
+    </details>
   </div>;
 
   const current = state.current;
-  return <div className="parolla-play">
-    {ring}
+  const typed = answer.trim().toLowerCase();
+  return <div className="parolla-stage">
     <div className="parolla-bar">
       <span className={`parolla-timer${remaining <= 30 ? " is-low" : ""}`} suppressHydrationWarning>⏱ {clock(remaining)}</span>
       <span>Doğru <b>{state.correct}</b></span>
       <span>Pas <b>{state.passed}</b></span>
       <span>Puan <b>{state.points}</b></span>
     </div>
+    <Dial letters={state.letters} current={current?.letter}>
+      {current && <>
+        <small className="clock-prompt">{current.letter} ile başlar{current.round === 2 ? " · son tur" : ""}</small>
+        <p className={`clock-hint${current.hint.length > 120 ? " is-long" : ""}`}>{current.hint}</p>
+        <p className="clock-blanks" aria-label="Cevap kutucukları">
+          {Array.from({ length: current.length }, (_, i) => <span key={i} className={typed[i] ? "is-filled" : undefined}>{typed[i] ?? "_"}</span>)}
+        </p>
+      </>}
+    </Dial>
     {feedback && <p className={`parolla-feedback ${feedback.ok ? "is-ok" : "is-bad"}`} role="status">{feedback.text}</p>}
-    {current && <form className="parolla-card" onSubmit={(event) => { event.preventDefault(); if (answer.trim()) void act("guess"); }}>
-      {current.round === 2 && <small className="parolla-round">Son tur: pas geçtiklerin. Artık pas yok; bilmiyorsan vazgeç.</small>}
-      <p className="parolla-prompt"><span className="parolla-bigletter">{current.letter}</span> ile başlar · {current.length} harf</p>
-      <p className="parolla-hint">{current.hint}</p>
-      <input ref={input} value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder={`${current.letter}…`}
+    {current && <form className="parolla-form" onSubmit={(event) => { event.preventDefault(); if (answer.trim()) void act("guess"); }}>
+      <input ref={input} value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder={`${current.letter.toLowerCase()}…`}
         autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} disabled={busy} aria-label="Cevap" maxLength={30}/>
       {error && <p className="cinema-error" role="alert">{error}</p>}
       <div className="parolla-actions">
         <button type="submit" className="button" disabled={busy || !answer.trim()}>Cevapla</button>
         <button type="button" className="cinema-button" onClick={() => void act("pass")} disabled={busy}>{current.round === 2 ? "Vazgeç" : "Pas"}</button>
       </div>
+      {current.round === 2 && <small className="parolla-round">Son tur: pas geçtiklerin. Artık pas yok; bilmiyorsan vazgeç.</small>}
     </form>}
   </div>;
 }

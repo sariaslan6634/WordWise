@@ -253,4 +253,5 @@ The 480p QC change, dark theme, volume/replay UI, Wiktionary importer and pronun
 - **Profil menüsü:** `components/profile-menu.tsx` (baş harf simgesi; Ayarlar, Stats, Scores and Rankings, Çıkış). Profil resmi yok, baş harf gösteriliyor.
 - Testler: `WordWise.Tests/GamesTests.cs`. Sandbox'ta derlenmedi/çalıştırılmadı.
 - Açık: ad/şifre değiştirme (JWT'de `name` claim'i var, değişince yeniden giriş gerekir), Parolla'da Türkçe ipucu, oyunlarda sunucu tarafı rate-limit.
+- **Parolla yeniden tasarım (2026-12-13):** Duvar saati düzeni (`clock-dial`): harfler rakamların yerinde, saat yönünde; açıklama ortada; cevap kutusu altta. Açılış bilgilendirmesi kaldırıldı (yalnızca saat yüzü + "Başla"). Cevap uzunluğu yalnızca `_` kutucuklarıyla gösterilir (yazdıkça dolar), "N harf" yazısı yok. Bitiş ekranında cevaplar en altta "Detaylar" (`<details>`). Kelime seçimi artık 3–10 harf (car, big…), o harfte yoksa (q, x, z) 2–14 aralığına genişler; yani W ve Q de dahildir (veritabanında uygun kelime varsa). Test: `Short_words_and_rare_letters_are_included`.
 

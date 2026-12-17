@@ -257,4 +257,18 @@ public class GamesTests
         Assert.Empty(parolla.Top);
         Assert.Null(parolla.Me);
     }
+
+    [Fact]
+    public async Task Short_words_and_rare_letters_are_included()
+    {
+        await using var context = CreateContext();
+        context.Words.Add(new Word { Text = "car", Definition = "a road vehicle with an engine and four wheels", IsPublished = true });
+        context.Words.Add(new Word { Text = "qi", Definition = "the vital energy believed to flow through the body", IsPublished = true });
+        await context.SaveChangesAsync();
+
+        var letters = await ParollaPuzzleBuilder.BuildAsync(context, "2026-12-10", default);
+
+        Assert.Equal("car", letters.Single(l => l.Letter == "C").Answer);
+        Assert.Equal("qi", letters.Single(l => l.Letter == "Q").Answer); // 3–10 aralığında yok, geniş aralıkta bulunur
+    }
 }
