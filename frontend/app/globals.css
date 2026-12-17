@@ -305,3 +305,7 @@ html:has(.saved-clips-page){scrollbar-gutter:stable}
 .parolla-form{display:grid;gap:12px;width:min(94vw,520px)}.parolla-form input{padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:#0b100d;color:var(--ink);font-size:18px;text-align:center}.parolla-form input:focus{outline:2px solid var(--green);outline-offset:1px}.parolla-form .parolla-actions{justify-content:center}.parolla-form .parolla-round{text-align:center}
 .parolla-details{width:min(100%,760px);border:1px solid var(--line);border-radius:14px;background:#0f1612;padding:4px 16px}.parolla-details summary{cursor:pointer;padding:12px 0;font-weight:700;font-size:14px}.parolla-details .parolla-answers{margin:0 0 14px}
 @media(max-width:520px){.clock-dial{--letter:34px}.clock-letter{font-size:13px}.clock-center{inset:calc(var(--letter) + 18px);padding:6px 10px}.clock-blanks{font-size:16px}}
+/* Parolla: açıklama kırpılmadan sığar, ipucu araçları */
+.clock-center{overflow:visible;inset:calc(var(--letter) + 20px);padding:4px 8px}.clock-hint{max-height:none;overflow:visible;font-size:calc(var(--hint-size,18) * 1px * var(--hint-scale,1))}.clock-hint.is-long{font-size:calc(var(--hint-size,18) * 1px * var(--hint-scale,1))}
+.parolla-tools{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 18px}.parolla-form .write-hint{white-space:nowrap}
+@media(max-width:520px){.clock-dial{--hint-scale:.82}}

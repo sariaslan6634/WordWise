@@ -49,6 +49,11 @@ namespace WordWise.WebAPI.Controllers
         public async Task<IActionResult> Pass(CancellationToken cancellationToken) =>
             Ok(ApiResponse<ParollaDto>.Ok(await _mediator.Send(new ParollaActionCommand(UserId, ParollaAction.Pass), cancellationToken)));
 
+        [HttpPost("parolla/hint")]
+        [ProducesResponseType(typeof(ApiResponse<ParollaHintDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> Hint([FromBody] ParollaGuessRequest request, CancellationToken cancellationToken) =>
+            Ok(ApiResponse<ParollaHintDto>.Ok(await _mediator.Send(new ParollaHintCommand(UserId, request.Answer), cancellationToken)));
+
         // ---- Sonuç kaydı (yalnızca Writing) ----
 
         [HttpPost("results")]

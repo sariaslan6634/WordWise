@@ -98,6 +98,21 @@ namespace WordWise.Application.Features.Games.Parolla
             return ToDto(game, state, now);
         }
 
+        public async Task<ParollaHintDto> HintAsync(Guid userId, string? typed, CancellationToken ct)
+        {
+            var now = _time.GetUtcNow().UtcDateTime;
+            var game = await FindTodayAsync(userId, now, ct)
+                ?? throw new BusinessException("Bugünkü Parolla henüz başlamadı.");
+            if (game.FinishedAt is not null || IsExpired(game, now))
+                throw new BusinessException("Bugünkü Parolla bitti.");
+
+            var state = ParollaState.FromJson(game.StateJson);
+            if (state.Cursor < 0 || state.Cursor >= state.Letters.Count)
+                throw new BusinessException("Oyun durumu bozuk.");
+
+            return new ParollaHintDto { Prefix = ParollaEngine.HintPrefix(state.Letters[state.Cursor].Answer, typed) };
+        }
+
         // ---- yardımcılar ----
 
         private Task<ParollaGame?> FindTodayAsync(Guid userId, DateTime now, CancellationToken ct)

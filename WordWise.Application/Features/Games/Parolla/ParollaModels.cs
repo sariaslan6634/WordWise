@@ -52,6 +52,12 @@ namespace WordWise.Application.Features.Games.Parolla
         public int Round { get; set; } = 1;
     }
 
+    /// <summary>İpucu: cevabın doğru başlangıcı (yazılanın doğru kısmı + bir harf). Sınırsız, puan düşmez.</summary>
+    public class ParollaHintDto
+    {
+        public string Prefix { get; set; } = string.Empty;
+    }
+
     public class ParollaDto
     {
         /// <summary>NotStarted, Playing, Finished.</summary>

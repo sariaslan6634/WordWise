@@ -6,6 +6,14 @@ namespace WordWise.Application.Features.Games.Parolla
     public record StartParollaCommand(Guid UserId) : IRequest<ParollaDto>;
     public record ParollaActionCommand(Guid UserId, ParollaAction Action, string? Answer = null) : IRequest<ParollaDto>;
 
+    public record ParollaHintCommand(Guid UserId, string? Typed) : IRequest<ParollaHintDto>;
+
+    public class ParollaHintCommandHandler(ParollaService _service) : IRequestHandler<ParollaHintCommand, ParollaHintDto>
+    {
+        public Task<ParollaHintDto> Handle(ParollaHintCommand request, CancellationToken cancellationToken) =>
+            _service.HintAsync(request.UserId, request.Typed, cancellationToken);
+    }
+
     public class GetParollaQueryHandler(ParollaService _service) : IRequestHandler<GetParollaQuery, ParollaDto>
     {
         public Task<ParollaDto> Handle(GetParollaQuery request, CancellationToken cancellationToken) =>

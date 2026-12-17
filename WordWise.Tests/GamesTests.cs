@@ -271,4 +271,28 @@ public class GamesTests
         Assert.Equal("car", letters.Single(l => l.Letter == "C").Answer);
         Assert.Equal("qi", letters.Single(l => l.Letter == "Q").Answer); // 3–10 aralığında yok, geniş aralıkta bulunur
     }
+
+    [Fact]
+    public async Task Hint_reveals_the_correct_prefix_one_letter_at_a_time_without_ending_the_game()
+    {
+        Assert.Equal("ap", ParollaEngine.HintPrefix("apple", ""));
+        Assert.Equal("ap", ParollaEngine.HintPrefix("apple", "a"));
+        Assert.Equal("app", ParollaEngine.HintPrefix("apple", "ap"));
+        Assert.Equal("ap", ParollaEngine.HintPrefix("apple", "axe"));      // yanlış harften sonrası atılır
+        Assert.Equal("apple", ParollaEngine.HintPrefix("apple", "apple"));  // tamamı aşılmaz
+        Assert.Equal("ca", ParollaEngine.HintPrefix("car", "  C"));
+
+        await using var context = CreateContext();
+        await SeedWords(context);
+        var service = new ParollaService(context, Clock());
+        var userId = Guid.NewGuid();
+        await Assert.ThrowsAsync<BusinessException>(() => service.HintAsync(userId, "", default)); // başlamadan ipucu yok
+
+        await service.StartAsync(userId, default);
+        var answer = AnswerOf(context, userId, "A");
+        var hint = await service.HintAsync(userId, "", default);
+        Assert.Equal(answer[..2], hint.Prefix);
+        Assert.Equal(answer[..3], (await service.HintAsync(userId, hint.Prefix, default)).Prefix); // sınırsız
+        Assert.Equal(0, await context.GameResults.CountAsync()); // ipucu sonuç yazmaz
+    }
 }

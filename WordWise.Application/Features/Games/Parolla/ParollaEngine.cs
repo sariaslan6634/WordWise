@@ -20,6 +20,19 @@ namespace WordWise.Application.Features.Games.Parolla
             return -1;
         }
 
+        /// <summary>
+        /// İpucu: yazılanın cevapla ortak başlangıcına bir harf eklenir. İlk harf zaten halkada göründüğü için
+        /// boş kutuda bile en az iki harf verilir. Cevabın tamamı aşılmaz.
+        /// </summary>
+        public static string HintPrefix(string answer, string? typed)
+        {
+            var t = Normalize(typed);
+            var common = 0;
+            while (common < t.Length && common < answer.Length && t[common] == answer[common]) common++;
+            var length = Math.Min(answer.Length, Math.Max(common, 1) + 1);
+            return answer[..length];
+        }
+
         public static bool IsFinal(ParollaStatus status) =>
             status is ParollaStatus.Correct or ParollaStatus.Wrong or ParollaStatus.Failed;
 
