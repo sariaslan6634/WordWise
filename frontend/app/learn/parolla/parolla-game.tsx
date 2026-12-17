@@ -96,7 +96,6 @@ export default function ParollaGame({ initial }: { initial: ParollaState }) {
   const [answer, setAnswer] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const deadline = useRef(Date.now() + initial.remainingSeconds * 1000);
   const input = useRef<HTMLInputElement>(null);
@@ -195,32 +194,18 @@ export default function ParollaGame({ initial }: { initial: ParollaState }) {
 
   async function act(path: "start" | "guess" | "pass" | "match", value?: string) {
     if (busy) return;
-    const acted = state.current?.letter;
     setBusy(true); setError("");
     try {
       const next = await browserApi<ParollaState>(`Games/parolla/${path}`, {
         method: "POST",
         ...(path === "guess" || path === "match" ? { body: JSON.stringify({ answer: value ?? answer }) } : {}),
       });
-      if (acted && path !== "start") {
-        const done = next.letters.find((letter) => letter.letter === acted);
-        if (done?.status === "Correct") setFeedback({ ok: true, text: `${acted}: doğru! (${done.answer})` });
-        else if (done?.status === "Wrong" || done?.status === "Failed") setFeedback({ ok: false, text: `${acted}: doğru cevap “${done.answer}” idi.` });
-        else setFeedback(null);
-      } else setFeedback(null);
       setAnswer("");
       apply(next);
       setNow(Date.now());
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : "İşlem başarısız oldu.");
     } finally { setBusy(false); }
-  }
-
-  // Yazılan, cevapla tam eşleşiyorsa kendiliğinden doğru sayılır (uzunluk tutunca sunucu kontrol eder; yanlış yazı cezalandırılmaz, Enter yanlış cevabı onaylar).
-  function onType(value: string) {
-    setAnswer(value);
-    const length = state.current?.length;
-    if (length && value.trim().length === length && !busy) void act("match", value);
   }
 
   const resetText = untilReset(state.nextResetUtc, now);
@@ -266,16 +251,14 @@ export default function ParollaGame({ initial }: { initial: ParollaState }) {
       <span className={`parolla-timer${remaining <= 30 ? " is-low" : ""}`} suppressHydrationWarning>⏱ {clock(remaining)}</span>
       <span>Doğru <b>{state.correct}</b></span>
       <span>Pas <b>{state.passed}</b></span>
-      <span>Puan <b>{state.points}</b></span>
     </div>
     <Dial letters={state.letters} current={current?.letter}>
       {current && <p className="clock-hint" style={{ "--hint-size": hintSize(current.hint.length) } as CSSProperties}>{current.hint}</p>}
     </Dial>
-    {feedback && <p className={`parolla-feedback ${feedback.ok ? "is-ok" : "is-bad"}`} role="status">{feedback.text}</p>}
     {current && <form className="parolla-form" onSubmit={(event) => { event.preventDefault(); if (answer.trim()) void act("guess"); }}>
-      <input ref={input} value={answer} onChange={(event) => onType(event.target.value)} placeholder={`${current.letter.toLowerCase()}…`}
+      <input ref={input} value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder={`${current.letter.toLowerCase()}…`}
         autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} disabled={busy} aria-label="Cevap" maxLength={30}/>
-      <small className="parolla-note">Doğru yazınca kendiliğinden geçer · Enter: cevabı onayla</small>
+      <small className="parolla-note">Enter: cevapla</small>
       {error && <p className="cinema-error" role="alert">{error}</p>}
       <div className="parolla-actions">
         <button type="button" className="cinema-button write-hint" onClick={() => void takeHint()} disabled={busy || hinting}>💡 İpucu{hintKey ? <kbd className="write-kbd">{hintKey.label}</kbd> : null}</button>
@@ -289,5 +272,5 @@ export default function ParollaGame({ initial }: { initial: ParollaState }) {
       </div>
       {current.round === 2 && <small className="parolla-round">Son tur: pas geçtiklerin. Artık pas yok; bilmiyorsan vazgeç.</small>}
     </form>}
-  </div><ParollaAside state={state} insights={null}/></div></div>;
+  </div></div></div>;
 }
