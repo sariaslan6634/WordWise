@@ -14,6 +14,14 @@ namespace WordWise.Application.Features.Games.Parolla
             _service.HintAsync(request.UserId, request.Typed, cancellationToken);
     }
 
+    public record GetParollaInsightsQuery(Guid UserId) : IRequest<ParollaInsightsDto>;
+
+    public class GetParollaInsightsQueryHandler(ParollaService _service) : IRequestHandler<GetParollaInsightsQuery, ParollaInsightsDto>
+    {
+        public Task<ParollaInsightsDto> Handle(GetParollaInsightsQuery request, CancellationToken cancellationToken) =>
+            _service.InsightsAsync(request.UserId, cancellationToken);
+    }
+
     public class GetParollaQueryHandler(ParollaService _service) : IRequestHandler<GetParollaQuery, ParollaDto>
     {
         public Task<ParollaDto> Handle(GetParollaQuery request, CancellationToken cancellationToken) =>

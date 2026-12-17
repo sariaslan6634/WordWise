@@ -22,14 +22,15 @@ namespace WordWise.Application.Features.Games.Parolla
 
         /// <summary>
         /// İpucu: yazılanın cevapla ortak başlangıcına bir harf eklenir. İlk harf zaten halkada göründüğü için
-        /// boş kutuda bile en az iki harf verilir. Cevabın tamamı aşılmaz.
+        /// boş kutuda bile en az iki harf verilir. Son harf verilmez (otomatik doğru kabulü yüzünden).
         /// </summary>
         public static string HintPrefix(string answer, string? typed)
         {
             var t = Normalize(typed);
             var common = 0;
             while (common < t.Length && common < answer.Length && t[common] == answer[common]) common++;
-            var length = Math.Min(answer.Length, Math.Max(common, 1) + 1);
+            // Son harf hiçbir zaman verilmez: ipucuyla bile cevap kendiliğinden tamamlanmaz (otomatik doğru kabulü yüzünden).
+            var length = Math.Min(Math.Max(answer.Length - 1, 1), Math.Max(common, 1) + 1);
             return answer[..length];
         }
 

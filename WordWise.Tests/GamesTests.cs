@@ -279,7 +279,7 @@ public class GamesTests
         Assert.Equal("ap", ParollaEngine.HintPrefix("apple", "a"));
         Assert.Equal("app", ParollaEngine.HintPrefix("apple", "ap"));
         Assert.Equal("ap", ParollaEngine.HintPrefix("apple", "axe"));      // yanlış harften sonrası atılır
-        Assert.Equal("apple", ParollaEngine.HintPrefix("apple", "apple"));  // tamamı aşılmaz
+        Assert.Equal("appl", ParollaEngine.HintPrefix("apple", "apple"));   // son harf verilmez
         Assert.Equal("ca", ParollaEngine.HintPrefix("car", "  C"));
 
         await using var context = CreateContext();
@@ -321,5 +321,59 @@ public class GamesTests
         Assert.Equal("Finished", finished.Status);
         Assert.False(finished.CanRestart);
         Assert.Equal("Finished", (await normal.StartAsync(userId, default)).Status); // normal modda yeniden başlamaz
+    }
+
+    [Fact]
+    public async Task Match_accepts_only_exact_answers_and_never_penalises_a_miss()
+    {
+        await using var context = CreateContext();
+        await SeedWords(context);
+        var service = new ParollaService(context, Clock());
+        var userId = Guid.NewGuid();
+        await service.StartAsync(userId, default);
+
+        var miss = await service.ActAsync(userId, ParollaAction.Match, "nope", default);
+        Assert.Equal("A", miss.Current!.Letter);
+        Assert.Equal(0, miss.Wrong);
+        Assert.Equal(0, await context.GameResults.CountAsync());
+
+        var hit = await service.ActAsync(userId, ParollaAction.Match, AnswerOf(context, userId, "A"), default);
+        Assert.Equal(1, hit.Correct);
+        Assert.Equal("B", hit.Current!.Letter);
+    }
+
+    [Fact]
+    public async Task Insights_compare_with_other_players_and_find_the_hardest_word()
+    {
+        await using var context = CreateContext();
+        await SeedWords(context);
+        var clock = Clock();
+        var service = new ParollaService(context, clock);
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+
+        await service.StartAsync(first, default);
+        clock.Now = clock.Now.AddSeconds(ParollaRules.TimeLimitSeconds + 1);
+        await service.GetAsync(first, default); // süre doldu: 0 doğru
+
+        await service.StartAsync(second, default);
+        await service.ActAsync(second, ParollaAction.Guess, AnswerOf(context, second, "A"), default);
+        clock.Now = clock.Now.AddSeconds(ParollaRules.TimeLimitSeconds + 1);
+
+        var insights = await service.InsightsAsync(second, default);
+
+        Assert.Equal(1, insights.OtherPlayers);
+        Assert.Equal(1, insights.MyCorrect);
+        Assert.Equal(0, insights.AverageCorrect);
+        Assert.Equal(ParollaRules.TimeLimitSeconds, insights.MySeconds);
+        Assert.Equal(26, insights.Words.Count);
+        var a = insights.Words.Single(w => w.Letter == "A");
+        Assert.Equal(2, a.Attempts);
+        Assert.Equal(50, a.KnownPercent);
+        Assert.Equal("Correct", a.Status);
+        Assert.NotNull(insights.Hardest);
+        Assert.Equal(0, insights.Hardest!.KnownPercent);
+
+        await Assert.ThrowsAsync<BusinessException>(() => service.InsightsAsync(Guid.NewGuid(), default)); // oyunu yok
     }
 }

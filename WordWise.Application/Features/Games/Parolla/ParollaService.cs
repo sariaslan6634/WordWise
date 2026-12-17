@@ -89,7 +89,11 @@ namespace WordWise.Application.Features.Games.Parolla
                 throw new BusinessException("Oyun durumu bozuk.");
 
             var current = state.Letters[state.Cursor];
-            if (action == ParollaAction.Guess)
+            // Otomatik kabul: yazı cevapla tam eşleşiyorsa doğru sayılır, eşleşmiyorsa hiçbir şey olmaz (ceza yok).
+            if (action == ParollaAction.Match && ParollaEngine.Normalize(answer) != current.Answer)
+                return ToDto(game, state, now);
+
+            if (action is ParollaAction.Guess or ParollaAction.Match)
             {
                 if (string.IsNullOrWhiteSpace(answer)) throw new BusinessException("Bir cevap yaz ya da pas geç.");
                 var correct = ParollaEngine.Normalize(answer) == current.Answer;
@@ -130,6 +134,75 @@ namespace WordWise.Application.Features.Games.Parolla
             return new ParollaHintDto { Prefix = ParollaEngine.HintPrefix(state.Letters[state.Cursor].Answer, typed) };
         }
 
+        /// <summary>Bitmiş bugünkü oyunun karşılaştırmaları: diğer oyuncularla süre/doğru, kelime bazında bilinme oranı.</summary>
+        public async Task<ParollaInsightsDto> InsightsAsync(Guid userId, CancellationToken ct)
+        {
+            var now = _time.GetUtcNow().UtcDateTime;
+            var game = await FindTodayAsync(userId, now, ct)
+                ?? throw new BusinessException("Bugünkü Parolla henüz başlamadı.");
+            var state = ParollaState.FromJson(game.StateJson);
+            if (game.FinishedAt is null && IsExpired(game, now))
+            {
+                Expire(game, state, userId, now);
+                await _context.SaveChangesAsync(ct);
+            }
+            if (game.FinishedAt is null) throw new BusinessException("Karşılaştırma oyun bitince açılır.");
+
+            var dto = new ParollaInsightsDto
+            {
+                MyCorrect = state.Letters.Count(l => l.Status == ParollaStatus.Correct),
+                MySeconds = (int)(game.FinishedAt.Value - game.StartedAt).TotalSeconds,
+            };
+
+            var others = await _context.ParollaGames
+                .Where(g => g.DayKey == game.DayKey && g.FinishedAt != null && g.UserId != userId)
+                .Select(g => new { g.StartedAt, g.FinishedAt, g.Points })
+                .Take(5000)
+                .ToListAsync(ct);
+            dto.OtherPlayers = others.Count;
+            if (others.Count > 0)
+            {
+                dto.AverageCorrect = Math.Round(others.Average(o => (double)o.Points / GamePoints.ParollaCorrect), 1);
+                dto.AverageSeconds = Math.Round(others.Average(o => (o.FinishedAt!.Value - o.StartedAt).TotalSeconds), 0);
+            }
+
+            var labels = state.Letters.Select(Label).ToList();
+            var perLabel = await _context.GameResults
+                .Where(r => r.Game == GameType.Parolla && labels.Contains(r.Label))
+                .GroupBy(r => r.Label)
+                .Select(g => new { Label = g.Key, Attempts = g.Count(), Known = g.Count(r => r.Success) })
+                .ToListAsync(ct);
+            var wordIds = state.Letters.Select(l => l.WordId).ToList();
+            var saved = (await _context.UserWords
+                .Where(u => u.UserId == userId && wordIds.Contains(u.WordId))
+                .Select(u => u.WordId)
+                .ToListAsync(ct)).ToHashSet();
+
+            dto.Words = state.Letters.Select(l =>
+            {
+                var stat = perLabel.FirstOrDefault(p => p.Label == Label(l));
+                var attempts = stat?.Attempts ?? 0;
+                return new ParollaWordInsightDto
+                {
+                    Letter = l.Letter,
+                    Word = l.Answer,
+                    WordId = l.WordId,
+                    Status = l.Status.ToString(),
+                    Attempts = attempts,
+                    KnownPercent = attempts == 0 ? 0 : (int)Math.Round(100.0 * (stat!.Known) / attempts),
+                    IsSaved = saved.Contains(l.WordId),
+                };
+            }).ToList();
+
+            dto.Hardest = dto.Words
+                .Where(w => w.Attempts > 0 && w.KnownPercent < 100)
+                .OrderBy(w => w.KnownPercent).ThenByDescending(w => w.Attempts).ThenBy(w => w.Letter)
+                .FirstOrDefault();
+            return dto;
+        }
+
+        private static string Label(ParollaLetter letter) => $"{letter.Letter} — {letter.Answer}";
+
         // ---- yardımcılar ----
 
         private Task<ParollaGame?> FindTodayAsync(Guid userId, DateTime now, CancellationToken ct)
@@ -167,7 +240,7 @@ namespace WordWise.Application.Features.Games.Parolla
                 DayKey = dayKey,
                 Success = success,
                 Points = success ? GamePoints.ParollaCorrect : 0,
-                Label = $"{letter.Letter} — {letter.Answer}",
+                Label = Label(letter),
             });
 
         private static ParollaDto NotStarted(DateTime now) => new()
@@ -219,5 +292,5 @@ namespace WordWise.Application.Features.Games.Parolla
         }
     }
 
-    public enum ParollaAction { Guess, Pass }
+    public enum ParollaAction { Guess, Pass, Match }
 }

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { browserApi } from "@/lib/browser-api";
-import type { ParollaLetter, ParollaState } from "@/lib/contracts";
+import SaveWordButton from "@/components/save-word-button";
+import type { ParollaInsights, ParollaLetter, ParollaState } from "@/lib/contracts";
 
 const STATUS_LABEL: Record<string, string> = { Pending: "Sorulmadı", Correct: "Doğru", Passed: "Pas", Wrong: "Yanlış", Failed: "Başarısız" };
 
@@ -42,6 +43,54 @@ function Dial({ letters, current, children }: { letters: Pick<ParollaLetter, "le
   </div>;
 }
 
+/** Halka grafik: doğru oranı. */
+function Donut({ percent }: { percent: number }) {
+  const radius = 52;
+  const circumference = 2 * Math.PI * radius;
+  return <svg className="p-donut" viewBox="0 0 140 140" role="img" aria-label={`Doğru oranı yüzde ${percent}`}>
+    <circle cx="70" cy="70" r={radius} className="p-donut-track"/>
+    <circle cx="70" cy="70" r={radius} className="p-donut-value" strokeDasharray={`${(circumference * percent) / 100} ${circumference}`} transform="rotate(-90 70 70)"/>
+    <text x="70" y="68" textAnchor="middle" className="p-donut-percent">%{percent}</text>
+    <text x="70" y="88" textAnchor="middle" className="p-donut-caption">doğru</text>
+  </svg>;
+}
+
+/** İki çubuk: sen ve diğer oyuncuların ortalaması. */
+function CompareBars({ title, mine, average, format }: { title: string; mine: number; average: number; format: (value: number) => string }) {
+  const max = Math.max(mine, average, 1);
+  return <div className="p-compare">
+    <small>{title}</small>
+    <div className="p-bar-row"><span>Sen</span><i style={{ width: `${(mine / max) * 100}%` }} className="is-mine"/><b>{format(mine)}</b></div>
+    <div className="p-bar-row"><span>Ortalama</span><i style={{ width: `${(average / max) * 100}%` }}/><b>{format(average)}</b></div>
+  </div>;
+}
+
+function ParollaAside({ state, insights }: { state: ParollaState; insights: ParollaInsights | null }) {
+  const total = Math.max(state.letters.length, 1);
+  const percent = Math.round((state.correct * 100) / total);
+  const finished = state.status === "Finished";
+  const seconds = insights && insights.averageSeconds != null ? insights.mySeconds - insights.averageSeconds : null;
+  const correct = insights && insights.averageCorrect != null ? insights.myCorrect - insights.averageCorrect : null;
+  return <aside className="parolla-aside" aria-label="Doğru oranı ve istatistikler">
+    <Donut percent={percent}/>
+    <ul className="p-legend">
+      <li><i className="is-correct"/>Doğru <b>{state.correct}</b></li>
+      <li><i className="is-wrong"/>Yanlış / başarısız <b>{state.wrong + state.failed}</b></li>
+      <li><i className="is-passed"/>Pas <b>{state.passed}</b></li>
+    </ul>
+    {finished && insights && (insights.otherPlayers > 0 && insights.averageSeconds != null && insights.averageCorrect != null
+      ? <>
+        <CompareBars title="Süre" mine={insights.mySeconds} average={insights.averageSeconds} format={clock}/>
+        <p className="p-verdict">{seconds === null || Math.abs(seconds) < 1 ? "Süren ortalamayla aynı." : seconds < 0 ? `Ortalamadan ${Math.round(-seconds)} sn daha hızlısın.` : `Ortalamadan ${Math.round(seconds)} sn daha yavaşsın.`}</p>
+        <CompareBars title="Doğru kelime" mine={insights.myCorrect} average={insights.averageCorrect} format={(value) => String(Math.round(value * 10) / 10)}/>
+        <p className="p-verdict">{correct === null || Math.abs(correct) < 0.5 ? "Doğru sayın ortalamayla aynı." : correct > 0 ? `Ortalamadan ${Math.round(correct)} kelime daha fazla bildin.` : `Ortalamadan ${Math.round(-correct)} kelime daha az bildin.`}</p>
+        <small className="p-players">{insights.otherPlayers} oyuncuyla kıyaslandı</small>
+      </>
+      : <p className="p-verdict">Henüz kıyaslanacak başka oyuncu yok.</p>)}
+    {finished && insights?.hardest && <p className="p-hardest">En zor kelime: <b>{insights.hardest.word}</b> <small>({insights.hardest.attempts} denemede %{insights.hardest.knownPercent} bilindi){insights.hardest.status === "Correct" ? " · sen bildin" : " · sen bilemedin"}</small></p>}
+  </aside>;
+}
+
 export default function ParollaGame({ initial }: { initial: ParollaState }) {
   const [state, setState] = useState(initial);
   const [answer, setAnswer] = useState("");
@@ -53,6 +102,7 @@ export default function ParollaGame({ initial }: { initial: ParollaState }) {
   const input = useRef<HTMLInputElement>(null);
   const answerRef = useRef("");
   answerRef.current = answer;
+  const [insights, setInsights] = useState<ParollaInsights | null>(null);
   const [hinting, setHinting] = useState(false);
   const [hintKey, setHintKey] = useState<HintKey | null>(null);
   const [hintKeyOn, setHintKeyOn] = useState(false);
@@ -141,14 +191,22 @@ export default function ParollaGame({ initial }: { initial: ParollaState }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [playing, hintKeyOn, hintKey, capturing]);
 
-  async function act(path: "start" | "guess" | "pass") {
+  // Oyun bitince diğer oyuncularla karşılaştırma ve kelime bazlı bilinme oranları alınır.
+  useEffect(() => {
+    if (state.status !== "Finished") { setInsights(null); return; }
+    let cancelled = false;
+    browserApi<ParollaInsights>("Games/parolla/insights").then((data) => { if (!cancelled) setInsights(data); }).catch(() => undefined);
+    return () => { cancelled = true; };
+  }, [state.status, state.dayKey]);
+
+  async function act(path: "start" | "guess" | "pass" | "match", value?: string) {
     if (busy) return;
     const acted = state.current?.letter;
     setBusy(true); setError("");
     try {
       const next = await browserApi<ParollaState>(`Games/parolla/${path}`, {
         method: "POST",
-        ...(path === "guess" ? { body: JSON.stringify({ answer }) } : {}),
+        ...(path === "guess" || path === "match" ? { body: JSON.stringify({ answer: value ?? answer }) } : {}),
       });
       if (acted && path !== "start") {
         const done = next.letters.find((letter) => letter.letter === acted);
@@ -164,6 +222,13 @@ export default function ParollaGame({ initial }: { initial: ParollaState }) {
     } finally { setBusy(false); }
   }
 
+  // Yazılan, cevapla tam eşleşiyorsa kendiliğinden doğru sayılır (uzunluk tutunca sunucu kontrol eder; yanlış yazı cezalandırılmaz, Enter yanlış cevabı onaylar).
+  function onType(value: string) {
+    setAnswer(value);
+    const length = state.current?.length;
+    if (length && value.trim().length === length && !busy) void act("match", value);
+  }
+
   const resetText = untilReset(state.nextResetUtc, now);
 
   // Başlamadan: saat yüzü ve ortada yalnızca "Başla" (süre Başla'ya basınca işler).
@@ -175,24 +240,34 @@ export default function ParollaGame({ initial }: { initial: ParollaState }) {
   </div>;
 
   if (state.status === "Finished") return <div className="parolla-stage">
-    <Dial letters={state.letters}>
-      <small className="clock-prompt">Bugünkü Parolla bitti</small>
-      <p className="clock-score">{state.points}<small> puan</small></p>
-      <p className="clock-sub">Doğru {state.correct} · Yanlış {state.wrong} · Başarısız {state.failed}</p>
-    </Dial>
-    {state.canRestart && <button type="button" className="button" onClick={() => void act("start")} disabled={busy}>{busy ? "Hazırlanıyor…" : "Yeniden başla"}</button>}
-    {error && <p className="cinema-error" role="alert">{error}</p>}
-    <p className="stats-note" suppressHydrationWarning>{state.canRestart ? "Test modu: istediğin kadar tekrar oynayabilirsin. " : `Yeni oyun ${resetText} sonra açılır. `} <Link href="/learn/stats">Stats</Link> · <Link href="/learn/rankings">Sıralama</Link></p>
-    <details className="parolla-details">
-      <summary>Detaylar</summary>
-      <ul className="parolla-answers">
-        {state.letters.map((letter) => <li key={letter.letter} className={`is-${letter.status.toLowerCase()}`}><b>{letter.letter}</b> {letter.answer ?? "—"} <small>{STATUS_LABEL[letter.status]}</small></li>)}
-      </ul>
-    </details>
+    <div className="parolla-layout">
+      <div className="parolla-main">
+        <Dial letters={state.letters}>
+          <small className="clock-prompt">Bugünkü Parolla bitti</small>
+          <p className="clock-score">{state.points}<small> puan</small></p>
+          <p className="clock-sub">Doğru {state.correct} · Yanlış {state.wrong} · Başarısız {state.failed}</p>
+        </Dial>
+        {state.canRestart && <button type="button" className="button" onClick={() => void act("start")} disabled={busy}>{busy ? "Hazırlanıyor…" : "Yeniden başla"}</button>}
+        {error && <p className="cinema-error" role="alert">{error}</p>}
+        <p className="stats-note" suppressHydrationWarning>{state.canRestart ? "Test modu: istediğin kadar tekrar oynayabilirsin. " : `Yeni oyun ${resetText} sonra açılır. `} <Link href="/learn/stats">Stats</Link> · <Link href="/learn/rankings">Sıralama</Link></p>
+      </div>
+      <ParollaAside state={state} insights={insights}/>
+    </div>
+    <ul className="parolla-words" aria-label="Kelimeler">
+      {insights
+        ? insights.words.map((word) => <li key={word.letter} className={`is-${word.status.toLowerCase()}`}>
+          <b className="p-word-letter">{word.letter}</b>
+          <Link className="p-word" href={`/learn/word/${encodeURIComponent(word.word)}`}>{word.word}</Link>
+          <span className="p-word-result">{word.status === "Correct" ? "Bildin" : "Bilemedin"}</span>
+          {word.attempts > 1 && <small>%{word.knownPercent} bildi</small>}
+          <SaveWordButton wordId={word.wordId} initialSaved={word.isSaved} compact iconOnly/>
+        </li>)
+        : state.letters.map((letter) => <li key={letter.letter} className={`is-${letter.status.toLowerCase()}`}><b className="p-word-letter">{letter.letter}</b><span className="p-word">{letter.answer ?? "—"}</span><span className="p-word-result">{letter.status === "Correct" ? "Bildin" : "Bilemedin"}</span></li>)}
+    </ul>
   </div>;
 
   const current = state.current;
-  return <div className="parolla-stage">
+  return <div className="parolla-stage"><div className="parolla-layout"><div className="parolla-main">
     <div className="parolla-bar">
       <span className={`parolla-timer${remaining <= 30 ? " is-low" : ""}`} suppressHydrationWarning>⏱ {clock(remaining)}</span>
       <span>Doğru <b>{state.correct}</b></span>
@@ -204,11 +279,11 @@ export default function ParollaGame({ initial }: { initial: ParollaState }) {
     </Dial>
     {feedback && <p className={`parolla-feedback ${feedback.ok ? "is-ok" : "is-bad"}`} role="status">{feedback.text}</p>}
     {current && <form className="parolla-form" onSubmit={(event) => { event.preventDefault(); if (answer.trim()) void act("guess"); }}>
-      <input ref={input} value={answer} onChange={(event) => setAnswer(event.target.value)} placeholder={`${current.letter.toLowerCase()}…`}
+      <input ref={input} value={answer} onChange={(event) => onType(event.target.value)} placeholder={`${current.letter.toLowerCase()}…`}
         autoCapitalize="off" autoCorrect="off" autoComplete="off" spellCheck={false} disabled={busy} aria-label="Cevap" maxLength={30}/>
+      <small className="parolla-note">Doğru yazınca kendiliğinden geçer · Enter: cevabı onayla</small>
       {error && <p className="cinema-error" role="alert">{error}</p>}
       <div className="parolla-actions">
-        <button type="submit" className="button" disabled={busy || !answer.trim()}>Cevapla</button>
         <button type="button" className="cinema-button write-hint" onClick={() => void takeHint()} disabled={busy || hinting}>💡 İpucu{hintKeyOn && hintKey ? <kbd className="write-kbd">{hintKey.label}</kbd> : null}</button>
         <button type="button" className="cinema-button" onClick={() => void act("pass")} disabled={busy}>{current.round === 2 ? "Vazgeç" : "Pas"}</button>
       </div>
@@ -223,5 +298,5 @@ export default function ParollaGame({ initial }: { initial: ParollaState }) {
       </div>
       {current.round === 2 && <small className="parolla-round">Son tur: pas geçtiklerin. Artık pas yok; bilmiyorsan vazgeç.</small>}
     </form>}
-  </div>;
+  </div><ParollaAside state={state} insights={null}/></div></div>;
 }

@@ -328,3 +328,14 @@ export interface StatsResponse { today: string; days: StatsDay[]; totals: StatsG
 export interface StatsDetail { label: string; success: boolean; points: number; at: string }
 export interface RankingRow { rank: number; name: string; points: number; success: number; total: number; isMe: boolean }
 export interface RankingsResponse { period: "today" | "week" | "all"; game?: GameKey | null; top: RankingRow[]; me?: RankingRow | null }
+
+export interface ParollaWordInsight { letter: string; word: string; wordId: string; status: ParollaLetterStatus; attempts: number; knownPercent: number; isSaved: boolean }
+export interface ParollaInsights {
+  otherPlayers: number;
+  myCorrect: number;
+  mySeconds: number;
+  averageCorrect?: number | null;
+  averageSeconds?: number | null;
+  words: ParollaWordInsight[];
+  hardest?: ParollaWordInsight | null;
+}

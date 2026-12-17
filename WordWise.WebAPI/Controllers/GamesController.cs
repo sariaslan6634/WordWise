@@ -44,6 +44,17 @@ namespace WordWise.WebAPI.Controllers
         public async Task<IActionResult> Guess([FromBody] ParollaGuessRequest request, CancellationToken cancellationToken) =>
             Ok(ApiResponse<ParollaDto>.Ok(await _mediator.Send(new ParollaActionCommand(UserId, ParollaAction.Guess, request.Answer), cancellationToken)));
 
+        /// <summary>Otomatik kabul: yazı cevapla eşleşirse doğru sayılır; eşleşmezse hiçbir şey olmaz.</summary>
+        [HttpPost("parolla/match")]
+        [ProducesResponseType(typeof(ApiResponse<ParollaDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> Match([FromBody] ParollaGuessRequest request, CancellationToken cancellationToken) =>
+            Ok(ApiResponse<ParollaDto>.Ok(await _mediator.Send(new ParollaActionCommand(UserId, ParollaAction.Match, request.Answer), cancellationToken)));
+
+        [HttpGet("parolla/insights")]
+        [ProducesResponseType(typeof(ApiResponse<ParollaInsightsDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> Insights(CancellationToken cancellationToken) =>
+            Ok(ApiResponse<ParollaInsightsDto>.Ok(await _mediator.Send(new GetParollaInsightsQuery(UserId), cancellationToken)));
+
         [HttpPost("parolla/pass")]
         [ProducesResponseType(typeof(ApiResponse<ParollaDto>), StatusCodes.Status200OK)]
         public async Task<IActionResult> Pass(CancellationToken cancellationToken) =>

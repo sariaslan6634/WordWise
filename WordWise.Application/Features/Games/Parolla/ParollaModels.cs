@@ -52,6 +52,32 @@ namespace WordWise.Application.Features.Games.Parolla
         public int Round { get; set; } = 1;
     }
 
+    /// <summary>Bitmiş oyunda tek kelime: sonucum + diğer oyuncuların bu kelimeyi bilme oranı + defter durumu.</summary>
+    public class ParollaWordInsightDto
+    {
+        public string Letter { get; set; } = string.Empty;
+        public string Word { get; set; } = string.Empty;
+        public Guid WordId { get; set; }
+        public string Status { get; set; } = nameof(ParollaStatus.Failed);
+        /// <summary>Bu kelimenin (tüm zamanlar, tüm oyuncular) kaç kez sorulduğu ve yüzde kaçının bildiği.</summary>
+        public int Attempts { get; set; }
+        public int KnownPercent { get; set; }
+        public bool IsSaved { get; set; }
+    }
+
+    public class ParollaInsightsDto
+    {
+        /// <summary>Bugün oyunu bitiren diğer oyuncu sayısı.</summary>
+        public int OtherPlayers { get; set; }
+        public int MyCorrect { get; set; }
+        public int MySeconds { get; set; }
+        public double? AverageCorrect { get; set; }
+        public double? AverageSeconds { get; set; }
+        public List<ParollaWordInsightDto> Words { get; set; } = new();
+        /// <summary>Benim kelimelerim içinde en az bilinen (yüzde 100'den az ise).</summary>
+        public ParollaWordInsightDto? Hardest { get; set; }
+    }
+
     /// <summary>İpucu: cevabın doğru başlangıcı (yazılanın doğru kısmı + bir harf). Sınırsız, puan düşmez.</summary>
     public class ParollaHintDto
     {
