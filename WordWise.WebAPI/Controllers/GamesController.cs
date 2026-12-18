@@ -20,7 +20,7 @@ namespace WordWise.WebAPI.Controllers
         private Guid UserId => Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
 
         public record ParollaGuessRequest(string? Answer);
-        public record GameResultRequest(string Game, bool Success, string? Label);
+        public record GameResultRequest(string Game, bool Success, string? Label, bool UsedHint = false);
 
         private static GameType ParseGame(string? value) =>
             Enum.TryParse<GameType>(value, true, out var game) && Enum.IsDefined(game)
@@ -71,7 +71,7 @@ namespace WordWise.WebAPI.Controllers
         [ProducesResponseType(typeof(ApiResponse<int>), StatusCodes.Status200OK)]
         public async Task<IActionResult> RecordResult([FromBody] GameResultRequest request, CancellationToken cancellationToken)
         {
-            var points = await _mediator.Send(new RecordGameResultCommand(UserId, ParseGame(request.Game), request.Success, request.Label), cancellationToken);
+            var points = await _mediator.Send(new RecordGameResultCommand(UserId, ParseGame(request.Game), request.Success, request.Label, request.UsedHint), cancellationToken);
             return Ok(ApiResponse<int>.Ok(points, "Sonuç kaydedildi."));
         }
 

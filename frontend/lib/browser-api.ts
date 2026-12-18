@@ -16,7 +16,7 @@ export async function browserApi<T>(path: string, init?: RequestInit): Promise<T
   return parsed.data as T;
 }
 
-export const GAME_LABELS: Record<string, string> = { Writing: "Writing", Parolla: "Parolla" };
+export const GAME_LABELS: Record<string, string> = { Writing: "Writing", Parolla: "Parolla", WordHunt: "Kelime Avı" };
 
 /** "2026-12-12" → "12 Aralık 2026 Cumartesi" (gün anahtarı Türkiye saatine göredir). */
 export function formatDayKey(dayKey: string): string {

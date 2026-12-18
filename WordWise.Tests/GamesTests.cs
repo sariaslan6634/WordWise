@@ -376,4 +376,21 @@ public class GamesTests
 
         await Assert.ThrowsAsync<BusinessException>(() => service.InsightsAsync(Guid.NewGuid(), default)); // oyunu yok
     }
+
+    [Fact]
+    public async Task Writing_with_a_hint_counts_as_success_without_points_and_word_hunt_never_scores()
+    {
+        await using var context = CreateContext();
+        var handler = new RecordGameResultCommandHandler(context, Clock());
+        var userId = Guid.NewGuid();
+
+        Assert.Equal(0, await handler.Handle(new RecordGameResultCommand(userId, GameType.Writing, true, "hinted", UsedHint: true), default));
+        Assert.Equal(GamePoints.WritingSolved, await handler.Handle(new RecordGameResultCommand(userId, GameType.Writing, true, "clean"), default));
+        Assert.Equal(0, await handler.Handle(new RecordGameResultCommand(userId, GameType.WordHunt, true, "apple"), default));
+
+        Assert.Equal(2, await context.GameResults.CountAsync(r => r.Game == GameType.Writing && r.Success)); // ipuçlu olan da başarılı
+        Assert.Equal(0, await context.GameResults.CountAsync(r => r.Game == GameType.Writing && !r.Success));
+        Assert.Equal(GamePoints.WritingSolved, await context.GameResults.SumAsync(r => r.Points));
+        Assert.Equal(1, await context.GameResults.CountAsync(r => r.Game == GameType.WordHunt));
+    }
 }

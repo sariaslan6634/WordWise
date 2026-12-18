@@ -303,7 +303,7 @@ export interface LanguageCheckResult { checkedVideos: number; unverifiedVideos: 
 
 
 // ---- Oyunlar (Parolla), istatistik ve sıralama ----
-export type GameKey = "Writing" | "Parolla";
+export type GameKey = "Writing" | "Parolla" | "WordHunt";
 export type ParollaLetterStatus = "Pending" | "Correct" | "Passed" | "Wrong" | "Failed";
 export interface ParollaLetter { letter: string; status: ParollaLetterStatus; length: number; answer?: string | null }
 export interface ParollaCurrent { letter: string; hint: string; length: number; round: 1 | 2 }
@@ -338,4 +338,18 @@ export interface ParollaInsights {
   averageSeconds?: number | null;
   words: ParollaWordInsight[];
   hardest?: ParollaWordInsight | null;
+}
+
+/** Kelime Avı kartı. */
+export interface HuntWord {
+  wordId: string;
+  text: string;
+  ipa?: string | null;
+  partOfSpeech?: string | null;
+  cefrLevel?: string | null;
+  definition: string;
+  turkish: string[];
+  example?: string | null;
+  audioAccents: string[];
+  isSaved: boolean;
 }

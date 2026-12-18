@@ -35,11 +35,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 /** Stats / puan için sonuç bildirimi (Writing: çözüldü ya da atlandı). Hata kullanıcıyı engellemez. */
-function reportResult(success: boolean, label: string) {
+function reportResult(success: boolean, label: string, usedHint = false) {
   void request<number>("Games/results", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ game: "Writing", success, label }),
+    body: JSON.stringify({ game: "Writing", success, label, usedHint }),
   }).catch(() => undefined);
 }
 
@@ -66,6 +66,7 @@ export default function WritingPractice({ initialClips }: { initialClips: Learne
   const [modalError, setModalError] = useState("");
   const [value, setValue] = useState("");
   const [hinted, setHinted] = useState<Set<string>>(() => new Set());
+  const [usedHint, setUsedHint] = useState(false); // bu klipte ipucu alındı mı (puan için)
   const [done, setDone] = useState(false);
   const [solved, setSolved] = useState(0);
   const [hasInteracted, setHasInteracted] = useState(false);
@@ -104,6 +105,7 @@ export default function WritingPractice({ initialClips }: { initialClips: Learne
     setIndex(next);
     setValue("");
     setHinted(new Set());
+    setUsedHint(false);
     setDone(false);
     setError("");
   }, [clearTimer]);
@@ -177,9 +179,9 @@ export default function WritingPractice({ initialClips }: { initialClips: Learne
     if (!correct || done) return;
     setDone(true);
     setSolved((count) => count + 1);
-    reportResult(true, clip?.text ?? "");
+    reportResult(true, clip?.text ?? "", usedHint); // ipucu alındıysa başarılı sayılır ama puan verilmez
     timer.current = setTimeout(() => { timer.current = null; goTo(index + 1); }, NEXT_DELAY_MS);
-  }, [correct, done, goTo, index, clip]);
+  }, [correct, done, goTo, index, clip, usedHint]);
 
   function onChange(next: string) {
     if (done) return;
@@ -196,6 +198,7 @@ export default function WritingPractice({ initialClips }: { initialClips: Learne
     const result = revealHint(words, typed);
     if (!result) return;
     setHasInteracted(true);
+    setUsedHint(true);
     setValue(canonTyped(joinTyped(words, result.typed)));
     if (result.key) setHinted((current) => new Set(current).add(result.key!));
     inputRef.current?.focus();

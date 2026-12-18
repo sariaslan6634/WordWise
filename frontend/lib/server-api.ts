@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { ClipTicketRow, LanguageCheckStatus, WordCategoryCount, ReviewWord, LearnerClip, VideoClip, AdminUser, ApiEnvelope, AuthResponse, DashboardStats, DiscoveryRunStatus, PagedResponse, PendingContent, RemovedWord, SavedWord, ParollaState, RankingsResponse, StatsResponse, UserProfile, VideoCandidate, VideoCandidateReview, WordDetail, WordSummary } from "./contracts";
+import type { ClipTicketRow, LanguageCheckStatus, WordCategoryCount, ReviewWord, LearnerClip, VideoClip, AdminUser, ApiEnvelope, AuthResponse, DashboardStats, DiscoveryRunStatus, PagedResponse, PendingContent, RemovedWord, SavedWord, HuntWord, ParollaState, RankingsResponse, StatsResponse, UserProfile, VideoCandidate, VideoCandidateReview, WordDetail, WordSummary } from "./contracts";
 
 export const apiBaseUrl = (process.env.WORDWISE_API_URL || "http://localhost:5271").replace(/\/$/, "");
 
@@ -127,4 +127,8 @@ export async function getMyStats(token?: string, days = 30) {
 
 export async function getRankings(token?: string, period: "today" | "week" | "all" = "today", game?: string) {
   return apiRequest<RankingsResponse>(`/api/Games/rankings?period=${period}${game ? `&game=${encodeURIComponent(game)}` : ""}`, token);
+}
+
+export async function getRandomWords(token?: string, count = 15) {
+  return apiRequest<HuntWord[]>(`/api/Words/random?count=${count}`, token);
 }

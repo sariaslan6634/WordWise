@@ -5,5 +5,7 @@ namespace WordWise.Domain.Enums
     {
         Writing = 1,
         Parolla = 2,
+        /// <summary>Kelime Avı: kullanıcının kendi beyanı (biliyorum / bilmiyorum); puan verilmez.</summary>
+        WordHunt = 3,
     }
 }

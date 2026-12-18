@@ -20,7 +20,7 @@ export default function SavedWordsView({ words, totalCount, removed }: { words: 
   return <>
     <div className="learn-panel-heading">
       <div><span className="panel-kicker">KİŞİSEL KÜTÜPHANE</span><h1>Kelime defterim</h1><p>Kaydettiğin kelimeler ve tekrar durumları.</p></div>
-      <div className="learn-heading-side"><span className="learn-count">{pos ? `${visible.length} / ` : ""}{totalCount} kelime</span><RemovedWords items={removed}/></div>
+      <div className="learn-heading-side"><span className="learn-count">{pos ? `${visible.length} / ` : ""}{totalCount} kelime</span><div className="learn-heading-buttons"><Link className="button removed-open" href="/learn/words/review">↻ Tekrar yap</Link><RemovedWords items={removed}/></div></div>
     </div>
 
     {words.length > 0 && <div className="learn-words-toolbar">

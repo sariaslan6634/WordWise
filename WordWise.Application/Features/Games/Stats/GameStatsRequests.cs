@@ -10,19 +10,21 @@ namespace WordWise.Application.Features.Games.Stats
     // ---------- Sonuç kaydı (Writing) ----------
 
     /// <summary>Writing'de bir klip bitti (başarılı: yazıldı, başarısız: atlandı). Parolla sonuçları yalnızca sunucuda oluşur.</summary>
-    public record RecordGameResultCommand(Guid UserId, GameType Game, bool Success, string? Label) : IRequest<int>;
+    /// <param name="UsedHint">Writing'de ipucu alındıysa sonuç yine başarılı sayılır ama puan verilmez.</param>
+    public record RecordGameResultCommand(Guid UserId, GameType Game, bool Success, string? Label, bool UsedHint = false) : IRequest<int>;
 
     public class RecordGameResultCommandHandler(IWordWiseDbContext _context, TimeProvider _time)
         : IRequestHandler<RecordGameResultCommand, int>
     {
         public async Task<int> Handle(RecordGameResultCommand request, CancellationToken cancellationToken)
         {
-            if (request.Game != GameType.Writing)
+            if (request.Game is not (GameType.Writing or GameType.WordHunt))
                 throw new BusinessException("Bu oyunun sonucu istemciden kaydedilemez.");
 
             var day = GameClock.DayKey(_time.GetUtcNow().UtcDateTime);
             var points = 0;
-            if (request.Success)
+            // Puan yalnızca Writing'de ve ipucu kullanılmadan kazanılır; Kelime Avı kendi beyanı olduğu için puansızdır.
+            if (request.Success && request.Game == GameType.Writing && !request.UsedHint)
             {
                 var earned = await _context.GameResults
                     .Where(r => r.UserId == request.UserId && r.DayKey == day && r.Game == GameType.Writing)
@@ -36,7 +38,7 @@ namespace WordWise.Application.Features.Games.Stats
             _context.GameResults.Add(new GameResult
             {
                 UserId = request.UserId,
-                Game = GameType.Writing,
+                Game = request.Game,
                 DayKey = day,
                 Success = request.Success,
                 Points = points,

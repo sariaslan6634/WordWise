@@ -13,11 +13,11 @@ export default async function LearnLayout({ children }: { children: ReactNode })
   if (user.role === "Admin") redirect("/admin");
 
   return <div className="learn-shell">
-    <header className="learn-header wrap">
+    <header className="learn-header-bar"><div className="learn-header wrap">
       <Link className="brand" href="/"><span className="brand-mark">w.</span><span>wordwise</span></Link>
-      <nav aria-label="Öğrenme menüsü"><Link href="/learn">Öğrenme Alanı</Link><Link href="/learn/words">Kelime Defteri</Link><Link href="/learn/clips">Listening</Link><Link href="/learn/writing">Writing</Link><Link href="/learn/parolla">Parolla</Link><Link href="/learn/words/review">Tekrar Yap</Link></nav>
+      <nav aria-label="Öğrenme menüsü"><Link href="/learn">Öğrenme Alanı</Link><Link href="/learn/words">Kelime Defteri</Link><Link href="/learn/clips">Listening</Link><Link href="/learn/writing">Writing</Link><Link href="/learn/parolla">Parolla</Link><Link href="/learn/wordhunt">Kelime Avı</Link></nav>
       <div className="learn-account"><NotificationBell/><ProfileMenu name={user.name} email={user.email}/></div>
-    </header>
+    </div></header>
     <main className="learn-content wrap">{children}</main>
   </div>;
 }
