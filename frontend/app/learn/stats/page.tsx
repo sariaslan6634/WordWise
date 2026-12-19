@@ -6,7 +6,7 @@ export const instant = false;
 
 export default async function StatsPage() {
   const { token } = await getSession();
-  const stats = await getMyStats(token, 30);
+  const stats = await getMyStats(token, 3650);
 
   return <section className="learn-panel stats-page">
     <div className="learn-panel-heading"><div><span className="panel-kicker">İLERLEME</span><h1>Stats</h1></div></div>

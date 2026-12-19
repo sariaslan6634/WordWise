@@ -27,7 +27,6 @@ export default function RankingsView({ initial }: { initial: RankingsResponse })
   const row = (item: RankingRow) => <tr key={`${item.rank}-${item.name}-${item.isMe}`} className={item.isMe ? "is-me" : undefined}>
     <td className="rank-no">{item.rank}</td>
     <td>{item.name}{item.isMe && <em className="stats-today">Sen</em>}</td>
-    <td>{item.success}/{item.total}</td>
     <td className="rank-points">{item.points}</td>
   </tr>;
 
@@ -39,12 +38,11 @@ export default function RankingsView({ initial }: { initial: RankingsResponse })
     {error && <p className="stats-note is-error" role="alert">{error}</p>}
     {data.top.length === 0 && !loading && <p className="stats-empty">Bu dönemde henüz puan yok. İlk puanı sen kazan!</p>}
     {data.top.length > 0 && <table className="rank-table">
-      <thead><tr><th>#</th><th>Kullanıcı</th><th>Doğru</th><th>Puan</th></tr></thead>
+      <thead><tr><th>Sıralama</th><th>Kullanıcı</th><th>Puan</th></tr></thead>
       <tbody>
         {data.top.map(row)}
-        {data.me && <><tr className="rank-gap"><td colSpan={4}>…</td></tr>{row(data.me)}</>}
+        {data.me && <><tr className="rank-gap"><td colSpan={3}>…</td></tr>{row(data.me)}</>}
       </tbody>
     </table>}
-    <p className="stats-note">Puanlar: Parolla’da her doğru harf 10 puan, Writing’de her çözülen klip 5 puan (günlük en fazla 200). Sıralama yalnızca görünen adları gösterir.</p>
   </>;
 }

@@ -59,7 +59,7 @@ namespace WordWise.Application.Features.Games.Stats
         public async Task<StatsDto> Handle(GetMyStatsQuery request, CancellationToken cancellationToken)
         {
             var now = _time.GetUtcNow().UtcDateTime;
-            var days = Math.Clamp(request.Days, 1, 365);
+            var days = Math.Clamp(request.Days, 1, 3650);
             var from = GameClock.DayKey(now.AddDays(-(days - 1)));
 
             var rows = await _context.GameResults

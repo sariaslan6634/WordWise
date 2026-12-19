@@ -334,3 +334,5 @@ html:has(.saved-clips-page){scrollbar-gutter:stable}
 .hunt-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hunt-actions .button,.hunt-actions .cinema-button{justify-content:center;min-height:54px;font-size:15px}.hunt-unknown{border-color:#5a2a26!important}.hunt-unknown:hover{border-color:#e5645a!important;color:#e5a39d}
 .hunt-summary h1{margin:0}.hunt-summary h2{margin:0;font-size:16px}.hunt-summary .button{justify-self:start}.hunt-summary-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
 .hunt-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}.hunt-list li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#0f1612}.hunt-list-word{font-weight:800;color:var(--ink)}a.hunt-list-word:hover{color:var(--green)}.hunt-list-tr{color:#c2cac2;font-size:14px;overflow-wrap:anywhere}
+/* Profil menüsü sayfa içeriğinin üstünde kalsın (içerikteki konumlu kutular menüyü örtmesin) */
+.learn-header-bar{position:relative;z-index:40}.profile-panel{z-index:60;overflow:visible}

@@ -39,19 +39,11 @@ export default function StatsView({ stats }: { stats: StatsResponse }) {
     }
   }
 
-  if (stats.days.length === 0 && stats.totals.length === 0)
+  if (stats.days.length === 0)
     return <p className="stats-empty">Henüz sonuç yok. Writing ya da Parolla oynadıkça burada günlük başarı ve başarısızlıkların görünür.</p>;
 
   return <>
-    {stats.totals.length > 0 && <div className="stats-totals" aria-label="Tüm zamanlar">
-      {stats.totals.map((game) => <article className="stats-card" key={game.game}>
-        <h2>{GAME_LABELS[game.game] ?? game.game}</h2>
-        <Numbers total={game.total} success={game.success} fail={game.fail} points={game.points}/>
-        <small>Tüm zamanlar</small>
-      </article>)}
-    </div>}
-
-    <h2 className="stats-heading">Son 30 gün</h2>
+    <h2 className="stats-heading">Tüm zamanlar</h2>
     <ul className="stats-days">
       {stats.days.map((day) => {
         const open = openDays.has(day.dayKey);
