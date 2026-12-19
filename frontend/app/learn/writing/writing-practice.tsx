@@ -40,7 +40,7 @@ function reportResult(success: boolean, label: string, usedHint = false) {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ game: "Writing", success, label, usedHint }),
-  }).catch(() => undefined);
+  }).then(() => { window.dispatchEvent(new Event("wordwise:points")); }).catch(() => undefined);
 }
 
 /** Videonun kendi altyazısı varsa cevap ekranda görünür; bu klipler yazma alıştırmasında kullanılmaz. */

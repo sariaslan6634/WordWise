@@ -336,3 +336,7 @@ html:has(.saved-clips-page){scrollbar-gutter:stable}
 .hunt-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}.hunt-list li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#0f1612}.hunt-list-word{font-weight:800;color:var(--ink)}a.hunt-list-word:hover{color:var(--green)}.hunt-list-tr{color:#c2cac2;font-size:14px;overflow-wrap:anywhere}
 /* Profil menüsü sayfa içeriğinin üstünde kalsın (içerikteki konumlu kutular menüyü örtmesin) */
 .learn-header-bar{position:relative;z-index:40}.profile-panel{z-index:60;overflow:visible}
+
+/* Puan rozeti, Kelime Avı özeti */
+.points-badge{display:inline-flex;align-items:center;gap:4px;height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);color:var(--green);font-size:14px;font-weight:800;white-space:nowrap}.points-badge:hover{border-color:var(--green)}
+.hunt-summary-head{justify-content:flex-end}

@@ -393,4 +393,31 @@ public class GamesTests
         Assert.Equal(GamePoints.WritingSolved, await context.GameResults.SumAsync(r => r.Points));
         Assert.Equal(1, await context.GameResults.CountAsync(r => r.Game == GameType.WordHunt));
     }
+
+    [Theory]
+    [InlineData("WordWise Mert", "WordWise M.")]
+    [InlineData("Ayşe Nur İpek", "Ayşe Nur İ.")]
+    [InlineData("ibrahim", "ibrahim")]
+    [InlineData("  ", "Anonim")]
+    [InlineData(null, "Anonim")]
+    public void Public_name_shows_the_first_name_and_only_the_initial_of_the_surname(string? name, string expected) =>
+        Assert.Equal(expected, PublicName.Format(name));
+
+    [Fact]
+    public async Task Total_points_sum_all_games_for_the_user_only()
+    {
+        await using var context = CreateContext();
+        var clock = Clock();
+        var me = Guid.NewGuid();
+        var writing = new RecordGameResultCommandHandler(context, clock);
+        await writing.Handle(new RecordGameResultCommand(me, GameType.Writing, true, null), default);
+        await writing.Handle(new RecordGameResultCommand(me, GameType.Writing, true, null), default);
+        await writing.Handle(new RecordGameResultCommand(Guid.NewGuid(), GameType.Writing, true, null), default);
+        context.GameResults.Add(new GameResult { UserId = me, Game = GameType.Parolla, DayKey = "2026-12-10", Success = true, Points = GamePoints.ParollaCorrect, Label = "A — apple" });
+        await context.SaveChangesAsync();
+
+        var points = await new GetMyPointsQueryHandler(context).Handle(new GetMyPointsQuery(me), default);
+        Assert.Equal(2 * GamePoints.WritingSolved + GamePoints.ParollaCorrect, points);
+        Assert.Equal(0, await new GetMyPointsQueryHandler(context).Handle(new GetMyPointsQuery(Guid.NewGuid()), default));
+    }
 }

@@ -1,15 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 /** Sağ üstteki profil simgesi: Ayarlar, Stats, Scores and Rankings ve çıkış. */
 export default function ProfileMenu({ name, email }: { name: string; email: string }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const initial = (name.trim()[0] ?? "?").toLocaleUpperCase("tr-TR");
+
+  // Sayfa değişince (çıkış/giriş dahil) menü her zaman kapalı başlar.
+  useEffect(() => { setOpen(false); }, [pathname]);
 
   useEffect(() => {
     if (!open) return;
@@ -21,6 +25,7 @@ export default function ProfileMenu({ name, email }: { name: string; email: stri
   }, [open]);
 
   async function logout() {
+    setOpen(false);
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/login");
     router.refresh();

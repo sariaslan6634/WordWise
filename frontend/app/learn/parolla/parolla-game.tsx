@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { browserApi } from "@/lib/browser-api";
+import { POINTS_EVENT } from "@/components/points-badge";
 import SaveWordButton from "@/components/save-word-button";
 import type { ParollaInsights, ParollaLetter, ParollaState } from "@/lib/contracts";
 
@@ -110,6 +111,7 @@ export default function ParollaGame({ initial }: { initial: ParollaState }) {
   const apply = useCallback((next: ParollaState) => {
     deadline.current = Date.now() + next.remainingSeconds * 1000;
     setState(next);
+    window.dispatchEvent(new Event(POINTS_EVENT)); // navbar puanı güncellensin
   }, []);
 
   const playing = state.status === "Playing";

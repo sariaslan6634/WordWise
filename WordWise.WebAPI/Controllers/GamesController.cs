@@ -77,6 +77,11 @@ namespace WordWise.WebAPI.Controllers
 
         // ---- İstatistik / sıralama ----
 
+        [HttpGet("points")]
+        [ProducesResponseType(typeof(ApiResponse<int>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> Points(CancellationToken cancellationToken) =>
+            Ok(ApiResponse<int>.Ok(await _mediator.Send(new GetMyPointsQuery(UserId), cancellationToken)));
+
         [HttpGet("stats")]
         [ProducesResponseType(typeof(ApiResponse<StatsDto>), StatusCodes.Status200OK)]
         public async Task<IActionResult> Stats([FromQuery] int days = 30, CancellationToken cancellationToken = default) =>

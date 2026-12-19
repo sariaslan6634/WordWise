@@ -73,14 +73,12 @@ export default function WordHuntGame({ initial }: { initial: HuntWord[] }) {
   if (finished) {
     const pending = unknown.filter((item) => !saved.has(item.wordId)).length;
     return <div className="hunt-summary">
-      <h1>Av bitti</h1>
       <p className="stats-numbers">
         <span className="is-success">Biliyorum <b>{known.length}</b></span>
         <span className="is-fail">Bilmiyorum <b>{unknown.length}</b></span>
       </p>
       {unknown.length > 0 && <>
         <div className="hunt-summary-head">
-          <h2>Bilmediklerin</h2>
           <button type="button" className="cinema-button" onClick={() => void saveAllUnknown()} disabled={saving || pending === 0}>{pending === 0 ? "Hepsi kaydedildi" : saving ? "Kaydediliyor…" : `Hepsini kaydet (${pending})`}</button>
         </div>
         <ul className="hunt-list">

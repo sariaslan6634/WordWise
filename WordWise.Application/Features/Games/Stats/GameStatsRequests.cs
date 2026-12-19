@@ -113,6 +113,17 @@ namespace WordWise.Application.Features.Games.Stats
         }
     }
 
+    // ---------- Toplam puan (navbar) ----------
+
+    /// <summary>Kullanıcının kazandığı toplam puan (tüm oyunlar, tüm zamanlar).</summary>
+    public record GetMyPointsQuery(Guid UserId) : IRequest<int>;
+
+    public class GetMyPointsQueryHandler(IWordWiseDbContext _context) : IRequestHandler<GetMyPointsQuery, int>
+    {
+        public async Task<int> Handle(GetMyPointsQuery request, CancellationToken cancellationToken) =>
+            await _context.GameResults.Where(r => r.UserId == request.UserId).SumAsync(r => (int?)r.Points, cancellationToken) ?? 0;
+    }
+
     // ---------- Sıralama ----------
 
     public record GetRankingsQuery(Guid UserId, string Period, GameType? Game) : IRequest<RankingsDto>;
@@ -148,7 +159,7 @@ namespace WordWise.Application.Features.Games.Stats
 
             var ids = top.Select(t => t.UserId).Append(request.UserId).Distinct().ToList();
             var names = await _context.Users.Where(u => ids.Contains(u.Id)).Select(u => new { u.Id, u.Name }).ToDictionaryAsync(u => u.Id, u => u.Name, cancellationToken);
-            string NameOf(Guid id) => names.TryGetValue(id, out var name) && !string.IsNullOrWhiteSpace(name) ? name : "Anonim";
+            string NameOf(Guid id) => PublicName.Format(names.TryGetValue(id, out var name) ? name : null);
 
             var dto = new RankingsDto { Period = period, Game = request.Game?.ToString() };
             var rank = 0; var lastPoints = int.MinValue; var position = 0;

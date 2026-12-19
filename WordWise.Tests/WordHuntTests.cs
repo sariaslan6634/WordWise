@@ -16,6 +16,26 @@ public class WordHuntTests
         public WordAudioEntry? Find(string word, string accent) => null;
     }
 
+    private sealed class FakeCache : ICacheService
+    {
+        private readonly Dictionary<string, object> _items = new();
+        public Task<T?> GetAsync<T>(string key, CancellationToken cancellationToken = default) where T : class =>
+            Task.FromResult(_items.TryGetValue(key, out var value) ? value as T : null);
+        public Task SetAsync<T>(string key, T value, TimeSpan? expiration = null, CancellationToken cancellationToken = default) where T : class
+        { _items[key] = value; return Task.CompletedTask; }
+        public Task RemoveAsync(string key, CancellationToken cancellationToken = default) { _items.Remove(key); return Task.CompletedTask; }
+        public Task RemoveByPrefixAsync(string prefix, CancellationToken cancellationToken = default) { _items.Clear(); return Task.CompletedTask; }
+        public async Task<T?> GetOrSetAsync<T>(string key, Func<Task<T>> factory, TimeSpan? expiration = null, CancellationToken cancellationToken = default) where T : class
+        {
+            if (_items.TryGetValue(key, out var existing)) return (T)existing;
+            var created = await factory();
+            _items[key] = created;
+            return created;
+        }
+    }
+
+    private static GetRandomWordsQueryHandler Handler(WordWiseDbContext context) => new(context, new NoAudio(), new FakeCache());
+
     private static WordWiseDbContext CreateContext() =>
         new(new DbContextOptionsBuilder<WordWiseDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
 
@@ -46,12 +66,13 @@ public class WordHuntTests
         context.UserWords.Add(new UserWord { UserId = userId, WordId = savedWord.Id });
         await context.SaveChangesAsync();
 
-        var result = await new GetRandomWordsQueryHandler(context, new NoAudio()).Handle(new GetRandomWordsQuery(userId, 6), default);
+        var result = await Handler(context).Handle(new GetRandomWordsQuery(userId, 6), default);
 
         Assert.Equal(6, result.Count);
         Assert.Equal(6, result.Select(r => r.WordId).Distinct().Count());
         Assert.DoesNotContain(result, r => r.Text is "savedword" or "hiddenword" or "two words");
-        Assert.Equal(5, result.Count(r => r.Text.StartsWith("turk"))); // Türkçesi olanlar önce seçilir
+        Assert.Equal(5, result.Count(r => r.Text.StartsWith("turk"))); // Türkçesi olanlar seçilir
+        Assert.All(result.Take(5), r => Assert.StartsWith("turk", r.Text)); // ve listenin başında gelir
         Assert.All(result.Where(r => r.Text.StartsWith("turk")), r =>
         {
             Assert.Equal(new[] { "elma", "meyve" }, r.Turkish);
@@ -65,12 +86,13 @@ public class WordHuntTests
     public async Task Random_words_respect_the_count_and_work_with_an_empty_pool()
     {
         await using var context = CreateContext();
-        var handler = new GetRandomWordsQueryHandler(context, new NoAudio());
+        var handler = Handler(context);
         Assert.Empty(await handler.Handle(new GetRandomWordsQuery(Guid.NewGuid(), 5), default));
 
         context.Words.AddRange(Enumerable.Range(1, 8).Select(i => MakeWord("word" + i)));
         await context.SaveChangesAsync();
-        Assert.Equal(3, (await handler.Handle(new GetRandomWordsQuery(Guid.NewGuid(), 3), default)).Count);
-        Assert.Equal(8, (await handler.Handle(new GetRandomWordsQuery(Guid.NewGuid(), 99), default)).Count); // en çok 30, havuz 8
+        var fresh = Handler(context); // havuzlar önbellekte tutulduğu için yeni kelimeler yeni bir önbellekle görünür
+        Assert.Equal(3, (await fresh.Handle(new GetRandomWordsQuery(Guid.NewGuid(), 3), default)).Count);
+        Assert.Equal(8, (await fresh.Handle(new GetRandomWordsQuery(Guid.NewGuid(), 99), default)).Count); // en çok 30, havuz 8
     }
 }
