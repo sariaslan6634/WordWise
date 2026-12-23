@@ -98,8 +98,6 @@ public class WordleTests
     [InlineData("abc")]        // kısa
     [InlineData("apples")]     // uzun
     [InlineData("app1e")]      // harf değil
-    [InlineData("zzzzz")]      // listede yok
-    [InlineData("tired")]      // yayında değil
     [InlineData("")]
     [InlineData(null)]
     public async Task Invalid_guess_is_rejected_and_does_not_burn_an_attempt(string? guess)
@@ -112,6 +110,22 @@ public class WordleTests
 
         await Assert.ThrowsAsync<BusinessException>(() => service.GuessAsync(userId, guess, default));
         Assert.Empty((await service.GetAsync(userId, default)).Guesses);
+    }
+
+    [Fact]
+    public async Task Nonsense_guess_outside_the_word_list_is_accepted_and_uses_an_attempt()
+    {
+        await using var context = CreateContext();
+        await Seed(context);
+        var service = new WordleService(context, Clock());
+        var userId = Guid.NewGuid();
+        await service.GetAsync(userId, default);
+
+        var dto = await service.GuessAsync(userId, "aeidl", default);
+
+        Assert.Equal("Playing", dto.Status);
+        Assert.Equal("aeidl", dto.Guesses.Single().Word);
+        Assert.Equal(5, dto.Guesses.Single().Marks.Length);
     }
 
     [Fact]

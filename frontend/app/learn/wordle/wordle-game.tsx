@@ -19,6 +19,7 @@ export default function WordleGame({ initial }: { initial: WordleState }) {
   const [busy, setBusy] = useState(false);
   const typedRef = useRef("");
   const busyRef = useRef(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const playing = state.status === "Playing";
   const length = state.wordLength;
 
@@ -39,21 +40,12 @@ export default function WordleGame({ initial }: { initial: WordleState }) {
 
   const press = useCallback((key: string) => {
     if (busyRef.current) return;
-    if (key === "enter") { void submit(); return; }
+    inputRef.current?.focus();
     if (key === "backspace") { setWord(typedRef.current.slice(0, -1)); setError(""); return; }
     if (/^[a-z]$/.test(key) && typedRef.current.length < length) { setWord(typedRef.current + key); setError(""); }
   }, [length, submit]);
 
-  useEffect(() => {
-    if (!playing) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
-      const key = event.key.toLowerCase();
-      if (key === "enter" || key === "backspace" || /^[a-z]$/.test(key)) { event.preventDefault(); press(key); }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [playing, press]);
+  useEffect(() => { if (playing) inputRef.current?.focus(); }, [playing, state.guesses.length]);
 
   useEffect(() => { if (!shake) return; const t = setTimeout(() => setShake(false), 450); return () => clearTimeout(t); }, [shake]);
 
@@ -90,9 +82,14 @@ export default function WordleGame({ initial }: { initial: WordleState }) {
     </div>
     <p className="wordle-message" role="status" aria-live="polite">{error}</p>
 
+    {playing && <form className="wordle-form" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
+      <input ref={inputRef} className="wordle-input" value={typed} maxLength={length} autoFocus autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
+        placeholder="5 harf yaz, Enter’a bas" aria-label="Tahminin"
+        onChange={(event) => { setWord(event.target.value.toLowerCase().replace(/[^a-z]/g, "").slice(0, length)); setError(""); }}/>
+    </form>}
+
     {playing && <div className="wordle-keyboard" aria-label="Klavye">
       {ROWS.map((row, index) => <div key={row} className="wordle-keys">
-        {index === 2 && <button type="button" className="wordle-key is-wide" onClick={() => press("enter")} disabled={busy}>Enter</button>}
         {[...row].map((letter) => <button key={letter} type="button" className={`wordle-key${keyMarks[letter] ? ` is-${keyMarks[letter]}` : ""}`} onClick={() => press(letter)}>{letter}</button>)}
         {index === 2 && <button type="button" className="wordle-key is-wide" onClick={() => press("backspace")} aria-label="Sil">⌫</button>}
       </div>)}

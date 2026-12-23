@@ -34,8 +34,7 @@ namespace WordWise.Application.Features.Games.Wordle
             var word = (guess ?? string.Empty).Trim().ToLowerInvariant();
             if (word.Length != WordleRules.WordLength || !ParollaPuzzleBuilder.IsPlainWord(word))
                 throw new BusinessException("5 harfli bir İngilizce kelime yaz.");
-            if (!await _context.Words.AnyAsync(w => w.IsPublished && !w.IsDeleted && w.Text == word, ct))
-                throw new BusinessException("Kelime listesinde yok.");
+            // Sözlük kontrolü yok: "aeidl" gibi anlamsız tahminler de serbest (sesli harfleri yoklamak için).
 
             var guesses = ReadGuesses(game);
             guesses.Add(word);
