@@ -340,3 +340,29 @@ html:has(.saved-clips-page){scrollbar-gutter:stable}
 /* Puan rozeti, Kelime Avı özeti */
 .points-badge{display:inline-flex;align-items:center;gap:4px;height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);color:var(--green);font-size:14px;font-weight:800;white-space:nowrap}.points-badge:hover{border-color:var(--green)}
 .hunt-summary-head{justify-content:flex-end}
+
+/* Wordle */
+.wordle-page{display:flex;justify-content:center;padding:24px 12px 48px}
+.wordle{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;max-width:440px}
+.wordle-board{display:grid;gap:6px}
+.wordle-row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.wordle-cell{display:flex;align-items:center;justify-content:center;width:clamp(48px,14vw,62px);aspect-ratio:1;border:2px solid var(--line);border-radius:6px;font-size:28px;font-weight:800;text-transform:uppercase;color:var(--ink)}
+.wordle-cell.is-filled{border-color:#4a574e}
+.wordle-cell.is-c,.wordle-key.is-c{background:#3d8c4f;border-color:#3d8c4f;color:#fff}
+.wordle-cell.is-p,.wordle-key.is-p{background:#b59a2c;border-color:#b59a2c;color:#fff}
+.wordle-cell.is-a,.wordle-key.is-a{background:#2c332f;border-color:#2c332f;color:#7d8a82}
+.wordle-row.is-shake{animation:wordle-shake .4s}
+@keyframes wordle-shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.wordle-message{min-height:22px;margin:0;color:#f19b8e;font-size:14px;font-weight:700;text-align:center}
+.wordle-keyboard{display:grid;gap:6px;width:100%}
+.wordle-keys{display:flex;justify-content:center;gap:5px}
+.wordle-key{flex:1;max-width:42px;height:52px;border:1px solid var(--line);border-radius:6px;background:#1a211d;color:var(--ink);font-size:15px;font-weight:800;text-transform:uppercase;cursor:pointer}
+.wordle-key.is-wide{flex:1.6;max-width:68px;font-size:12px}
+.wordle-key:hover{border-color:var(--green)}
+.wordle-result{display:grid;gap:8px;width:100%;text-align:center;color:var(--ink)}
+.wordle-result h2{margin:0;font-size:22px}
+.wordle-result p{margin:0;color:#c2cac2}
+.wordle-answer{display:flex;align-items:center;justify-content:center;gap:8px;font-size:18px}
+.wordle-answer b{color:var(--green);text-transform:uppercase;letter-spacing:2px}
+.wordle-actions{display:flex;justify-content:center;gap:10px;margin-top:6px}
+.wordle-next{font-size:13px;color:var(--muted)}

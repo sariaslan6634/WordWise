@@ -37,6 +37,7 @@ namespace WordWise.Application
             services.Configure<GameSettings>(_configuration.GetSection(GameSettings.SectionName));
             services.AddSingleton(TimeProvider.System);
             services.AddScoped<WordWise.Application.Features.Games.Parolla.ParollaService>();
+            services.AddScoped<WordWise.Application.Features.Games.Wordle.WordleService>();
             services.Configure<WordAudioSettings>(
                 _configuration.GetSection(WordAudioSettings.SectionName));
 

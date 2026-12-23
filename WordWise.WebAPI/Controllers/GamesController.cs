@@ -6,6 +6,7 @@ using System.Security.Claims;
 using WordWise.Application.Common.Exceptions;
 using WordWise.Application.Common.Models;
 using WordWise.Application.Features.Games.Parolla;
+using WordWise.Application.Features.Games.Wordle;
 using WordWise.Application.Features.Games.Stats;
 using WordWise.Domain.Enums;
 
@@ -20,6 +21,7 @@ namespace WordWise.WebAPI.Controllers
         private Guid UserId => Guid.Parse(User.FindFirst(ClaimTypes.NameIdentifier)!.Value);
 
         public record ParollaGuessRequest(string? Answer);
+        public record WordleGuessRequest(string? Guess);
         public record GameResultRequest(string Game, bool Success, string? Label, bool UsedHint = false);
 
         private static GameType ParseGame(string? value) =>
@@ -64,6 +66,24 @@ namespace WordWise.WebAPI.Controllers
         [ProducesResponseType(typeof(ApiResponse<ParollaHintDto>), StatusCodes.Status200OK)]
         public async Task<IActionResult> Hint([FromBody] ParollaGuessRequest request, CancellationToken cancellationToken) =>
             Ok(ApiResponse<ParollaHintDto>.Ok(await _mediator.Send(new ParollaHintCommand(UserId, request.Answer), cancellationToken)));
+
+        // ---- Wordle ----
+
+        [HttpGet("wordle")]
+        [ProducesResponseType(typeof(ApiResponse<WordleDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> Wordle(CancellationToken cancellationToken) =>
+            Ok(ApiResponse<WordleDto>.Ok(await _mediator.Send(new GetWordleQuery(UserId), cancellationToken)));
+
+        [HttpPost("wordle/guess")]
+        [ProducesResponseType(typeof(ApiResponse<WordleDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> WordleGuess([FromBody] WordleGuessRequest request, CancellationToken cancellationToken) =>
+            Ok(ApiResponse<WordleDto>.Ok(await _mediator.Send(new WordleGuessCommand(UserId, request.Guess), cancellationToken)));
+
+        /// <summary>Yalnızca test modunda: biten oyunu yeni kelimeyle yeniden başlatır.</summary>
+        [HttpPost("wordle/restart")]
+        [ProducesResponseType(typeof(ApiResponse<WordleDto>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> WordleRestart(CancellationToken cancellationToken) =>
+            Ok(ApiResponse<WordleDto>.Ok(await _mediator.Send(new RestartWordleCommand(UserId), cancellationToken)));
 
         // ---- Sonuç kaydı (yalnızca Writing) ----
 

@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { ClipTicketRow, LanguageCheckStatus, WordCategoryCount, ReviewWord, LearnerClip, VideoClip, AdminUser, ApiEnvelope, AuthResponse, DashboardStats, DiscoveryRunStatus, PagedResponse, PendingContent, RemovedWord, SavedWord, HuntWord, ParollaState, RankingsResponse, StatsResponse, UserProfile, VideoCandidate, VideoCandidateReview, WordDetail, WordSummary } from "./contracts";
+import type { ClipTicketRow, LanguageCheckStatus, WordCategoryCount, ReviewWord, LearnerClip, VideoClip, AdminUser, ApiEnvelope, AuthResponse, DashboardStats, DiscoveryRunStatus, PagedResponse, PendingContent, RemovedWord, SavedWord, HuntWord, ParollaState, WordleState, RankingsResponse, StatsResponse, UserProfile, VideoCandidate, VideoCandidateReview, WordDetail, WordSummary } from "./contracts";
 
 export const apiBaseUrl = (process.env.WORDWISE_API_URL || "http://localhost:5271").replace(/\/$/, "");
 
@@ -119,6 +119,10 @@ export async function getAdminTickets(token?: string, status: "open" | "resolved
 
 export async function getParolla(token?: string) {
   return apiRequest<ParollaState>("/api/Games/parolla", token);
+}
+
+export async function getWordle(token?: string) {
+  return apiRequest<WordleState>("/api/Games/wordle", token);
 }
 
 export async function getMyStats(token?: string, days = 30) {

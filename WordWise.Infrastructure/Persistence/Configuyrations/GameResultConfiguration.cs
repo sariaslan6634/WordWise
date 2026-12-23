@@ -33,4 +33,19 @@ namespace WordWise.Infrastructure.Persistence.Configuyrations
             builder.HasIndex(x => new { x.UserId, x.DayKey }).IsUnique();
         }
     }
+
+    public class WordleGameConfiguration : IEntityTypeConfiguration<WordleGame>
+    {
+        public void Configure(EntityTypeBuilder<WordleGame> builder)
+        {
+            BaseEntityConfiguration.Configure(builder);
+            builder.ToTable("WordleGames");
+
+            builder.Property(x => x.DayKey).IsRequired().HasMaxLength(10);
+            builder.Property(x => x.Answer).IsRequired().HasMaxLength(5);
+            builder.Property(x => x.GuessesJson).IsRequired();
+
+            builder.HasIndex(x => new { x.UserId, x.DayKey }).IsUnique();
+        }
+    }
 }

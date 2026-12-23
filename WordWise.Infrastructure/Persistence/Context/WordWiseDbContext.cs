@@ -28,6 +28,7 @@ namespace WordWise.Infrastructure.Persistence.Context
         public DbSet<UserNotification> UserNotifications { get; set; }
         public DbSet<GameResult> GameResults { get; set; }
         public DbSet<ParollaGame> ParollaGames { get; set; }
+        public DbSet<WordleGame> WordleGames { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {

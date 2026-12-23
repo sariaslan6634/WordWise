@@ -303,7 +303,20 @@ export interface LanguageCheckResult { checkedVideos: number; unverifiedVideos: 
 
 
 // ---- Oyunlar (Parolla), istatistik ve sıralama ----
-export type GameKey = "Writing" | "Parolla" | "WordHunt";
+export type GameKey = "Writing" | "Parolla" | "WordHunt" | "Wordle";
+export interface WordleGuess { word: string; marks: string }
+export interface WordleState {
+  status: "Playing" | "Won" | "Lost";
+  dayKey: string;
+  maxGuesses: number;
+  wordLength: number;
+  guesses: WordleGuess[];
+  answer?: string | null;
+  word?: { wordId: string; definition: string; turkish: string[]; isSaved: boolean } | null;
+  points: number;
+  canRestart: boolean;
+  nextResetUtc: string;
+}
 export type ParollaLetterStatus = "Pending" | "Correct" | "Passed" | "Wrong" | "Failed";
 export interface ParollaLetter { letter: string; status: ParollaLetterStatus; length: number; answer?: string | null }
 export interface ParollaCurrent { letter: string; hint: string; length: number; round: 1 | 2 }
