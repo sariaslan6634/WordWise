@@ -264,7 +264,7 @@ export default function ParollaGame({ initial }: { initial: ParollaState }) {
       {error && <p className="cinema-error" role="alert">{error}</p>}
       <div className="parolla-actions">
         <button type="button" className="cinema-button write-hint" onClick={() => void takeHint()} disabled={busy || hinting}>💡 İpucu{hintKey ? <kbd className="write-kbd">{hintKey.label}</kbd> : null}</button>
-        <button type="button" className="cinema-button" onClick={() => void act("pass")} disabled={busy}>{current.round === 2 ? "Vazgeç" : "Pas"}</button>
+        <button type="button" className="cinema-button" onClick={() => void act("pass")} disabled={busy}>{current.round >= 2 ? "Vazgeç" : "Pas"}</button>
       </div>
       <div className="parolla-tools">
         <button type="button" className={`cinema-button write-key${capturing ? " is-capturing" : ""}`} onClick={() => { setKeyError(""); setCapturing((value) => !value); }} aria-label="İpucu kısayol tuşunu değiştir">
@@ -273,6 +273,7 @@ export default function ParollaGame({ initial }: { initial: ParollaState }) {
         {keyError && <p className="write-key-error" role="alert">{keyError}</p>}
       </div>
       {current.round === 2 && <small className="parolla-round">Son tur: pas geçtiklerin. Artık pas yok; bilmiyorsan vazgeç.</small>}
+      {current.round === 3 && <small className="parolla-round">Yanlış yaptıkların geri geldi. Süre bitene kadar tekrar deneyebilirsin; bilmiyorsan vazgeç.</small>}
     </form>}
   </div></div></div>;
 }

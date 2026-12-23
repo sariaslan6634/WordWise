@@ -39,7 +39,7 @@ namespace WordWise.Application.Features.Games.Parolla
         public string Letter { get; set; } = string.Empty;
         public string Status { get; set; } = nameof(ParollaStatus.Pending);
         public int Length { get; set; }
-        /// <summary>Yalnızca harf sonuçlandıysa (doğru / yanlış / vazgeçildi) dolu gelir.</summary>
+        /// <summary>Yalnızca harf kesinleştiyse (doğru / vazgeçildi) ya da oyun bittiyse dolu gelir; yanlış cevaplanan harfin cevabı oyun bitene kadar gizli kalır.</summary>
         public string? Answer { get; set; }
     }
 
@@ -48,7 +48,7 @@ namespace WordWise.Application.Features.Games.Parolla
         public string Letter { get; set; } = string.Empty;
         public string Hint { get; set; } = string.Empty;
         public int Length { get; set; }
-        /// <summary>1: ilk tur. 2: pas geçilenler tekrar soruluyor (artık pas yok, yalnızca "vazgeç").</summary>
+        /// <summary>1: ilk tur. 2: pas geçilenler tekrar soruluyor (artık pas yok, yalnızca "vazgeç"). 3: yanlış cevaplananlar, süre bitene kadar tekrar denenir.</summary>
         public int Round { get; set; } = 1;
     }
 

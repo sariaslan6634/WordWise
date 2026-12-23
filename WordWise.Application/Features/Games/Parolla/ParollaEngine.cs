@@ -6,12 +6,13 @@ namespace WordWise.Application.Features.Games.Parolla
         public static string Normalize(string? value) => (value ?? string.Empty).Trim().ToLowerInvariant();
 
         /// <summary>
-        /// "from" sırasından sonra (dairesel) sıradaki harf: önce hiç sorulmamışlar, yoksa pas geçilenler. Hiçbiri kalmadıysa -1.
+        /// "from" sırasından sonra (dairesel) sıradaki harf: önce hiç sorulmamışlar, sonra pas geçilenler, en son yanlış
+        /// cevaplananlar (süre bitene kadar tekrar denenebilir). Hiçbiri kalmadıysa -1.
         /// </summary>
         public static int Next(ParollaState state, int from)
         {
             var n = state.Letters.Count;
-            foreach (var status in new[] { ParollaStatus.Pending, ParollaStatus.Passed })
+            foreach (var status in new[] { ParollaStatus.Pending, ParollaStatus.Passed, ParollaStatus.Wrong })
                 for (var i = 1; i <= n; i++)
                 {
                     var index = (from + i) % n;
@@ -34,11 +35,14 @@ namespace WordWise.Application.Features.Games.Parolla
             return answer[..length];
         }
 
+        /// <summary>Kesinleşen durum (cevabı açılır). Yanlış cevap kesin değildir: süre varken tekrar denenebilir.</summary>
         public static bool IsFinal(ParollaStatus status) =>
-            status is ParollaStatus.Correct or ParollaStatus.Wrong or ParollaStatus.Failed;
+            status is ParollaStatus.Correct or ParollaStatus.Failed;
 
-        /// <summary>İkinci tur: sorulmamış harf kalmadı, yalnızca pas geçilenler soruluyor.</summary>
-        public static bool IsSecondRound(ParollaState state) =>
-            state.Letters.All(l => l.Status != ParollaStatus.Pending);
+        /// <summary>1: sorulmamışlar · 2: sorulmamış kalmadı, pas geçilenler · 3: yalnızca yanlış cevaplananlar tekrar soruluyor.</summary>
+        public static int RoundOf(ParollaState state) =>
+            state.Letters.Any(l => l.Status == ParollaStatus.Pending) ? 1
+            : state.Letters.Any(l => l.Status == ParollaStatus.Passed) ? 2
+            : 3;
     }
 }

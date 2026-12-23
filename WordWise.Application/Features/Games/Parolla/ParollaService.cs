@@ -97,8 +97,9 @@ namespace WordWise.Application.Features.Games.Parolla
             {
                 if (string.IsNullOrWhiteSpace(answer)) throw new BusinessException("Bir cevap yaz ya da pas geç.");
                 var correct = ParollaEngine.Normalize(answer) == current.Answer;
+                var retry = current.Status == ParollaStatus.Wrong; // üçüncü tur: önceki yanlış zaten başarısız olarak kaydedildi
                 current.Status = correct ? ParollaStatus.Correct : ParollaStatus.Wrong;
-                AddResult(userId, game.DayKey, correct, current);
+                if (correct || !retry) AddResult(userId, game.DayKey, correct, current);
             }
             else if (current.Status == ParollaStatus.Pending)
             {
@@ -106,8 +107,9 @@ namespace WordWise.Application.Features.Games.Parolla
             }
             else
             {
-                current.Status = ParollaStatus.Failed; // ikinci turda pas yok: vazgeçmek başarısızlıktır
-                AddResult(userId, game.DayKey, false, current);
+                var retry = current.Status == ParollaStatus.Wrong;
+                current.Status = ParollaStatus.Failed; // ikinci/üçüncü turda pas yok: vazgeçmek başarısızlıktır
+                if (!retry) AddResult(userId, game.DayKey, false, current);
             }
 
             state.Cursor = ParollaEngine.Next(state, state.Cursor);
@@ -273,7 +275,7 @@ namespace WordWise.Application.Features.Games.Parolla
                     Letter = l.Letter,
                     Status = l.Status.ToString(),
                     Length = l.Answer.Length,
-                    Answer = ParollaEngine.IsFinal(l.Status) ? l.Answer : null,
+                    Answer = finished || ParollaEngine.IsFinal(l.Status) ? l.Answer : null,
                 }).ToList(),
             };
 
@@ -285,7 +287,7 @@ namespace WordWise.Application.Features.Games.Parolla
                     Letter = current.Letter,
                     Hint = current.Hint,
                     Length = current.Answer.Length,
-                    Round = ParollaEngine.IsSecondRound(state) ? 2 : 1,
+                    Round = ParollaEngine.RoundOf(state),
                 };
             }
             return dto;

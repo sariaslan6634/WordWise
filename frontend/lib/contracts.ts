@@ -319,7 +319,7 @@ export interface WordleState {
 }
 export type ParollaLetterStatus = "Pending" | "Correct" | "Passed" | "Wrong" | "Failed";
 export interface ParollaLetter { letter: string; status: ParollaLetterStatus; length: number; answer?: string | null }
-export interface ParollaCurrent { letter: string; hint: string; length: number; round: 1 | 2 }
+export interface ParollaCurrent { letter: string; hint: string; length: number; round: 1 | 2 | 3 }
 export interface ParollaState {
   status: "NotStarted" | "Playing" | "Finished";
   dayKey: string;

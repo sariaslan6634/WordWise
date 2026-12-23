@@ -106,7 +106,8 @@ public class GamesTests
         var afterB = await service.ActAsync(userId, ParollaAction.Guess, "nope", default);
         Assert.Equal(1, afterB.Wrong);
         Assert.Equal("C", afterB.Current!.Letter);
-        Assert.NotNull(afterB.Letters.Single(l => l.Letter == "B").Answer); // sonuçlanan harfin cevabı açılır
+        Assert.Null(afterB.Letters.Single(l => l.Letter == "B").Answer); // yanlış cevap kesin değil: oyun bitene kadar gizli
+        Assert.NotNull(afterA.Letters.Single(l => l.Letter == "A").Answer); // doğru bilinen harfin cevabı açılır
 
         Assert.Equal(1, await context.GameResults.CountAsync(r => r.Success));
         Assert.Equal(1, await context.GameResults.CountAsync(r => !r.Success));
@@ -138,6 +139,74 @@ public class GamesTests
         Assert.Equal(25 * GamePoints.ParollaCorrect, dto.Points);
         Assert.Equal(26, await context.GameResults.CountAsync());
         await Assert.ThrowsAsync<BusinessException>(() => service.ActAsync(userId, ParollaAction.Pass, null, default));
+    }
+
+    [Fact]
+    public async Task Wrong_letters_come_back_in_a_third_round_and_can_be_retried_until_time_runs_out()
+    {
+        await using var context = CreateContext();
+        await SeedWords(context);
+        var service = new ParollaService(context, Clock());
+        var userId = Guid.NewGuid();
+        await service.StartAsync(userId, default);
+
+        // B ve C'ye yanlış, diğer 24 harfe doğru cevap ver.
+        var dto = await service.GetAsync(userId, default);
+        while (dto.Current is { Round: 1 })
+        {
+            var letter = dto.Current.Letter;
+            var guess = letter is "B" or "C" ? "nope" : AnswerOf(context, userId, letter);
+            dto = await service.ActAsync(userId, ParollaAction.Guess, guess, default);
+        }
+
+        // Oyun bitmedi: yanlışlar üçüncü turda geri geldi, cevapları hâlâ gizli.
+        Assert.Equal("Playing", dto.Status);
+        Assert.Equal(3, dto.Current!.Round);
+        Assert.Equal(24, dto.Correct);
+        Assert.Equal(2, dto.Wrong);
+        Assert.All(dto.Letters.Where(l => l.Status == "Wrong"), l => Assert.Null(l.Answer));
+        Assert.Equal(26, await context.GameResults.CountAsync()); // 24 doğru + 2 ilk yanlış
+
+        // Yine yanlış: ceza/yeni kayıt yok, harf kuyrukta kalır.
+        dto = await service.ActAsync(userId, ParollaAction.Guess, "still wrong", default);
+        Assert.Equal(2, dto.Wrong);
+        Assert.Equal(26, await context.GameResults.CountAsync());
+
+        // Doğru bilince puan kazanılır ve başarılı sonuç yazılır.
+        dto = await service.ActAsync(userId, ParollaAction.Guess, AnswerOf(context, userId, dto.Current!.Letter), default);
+        Assert.Equal(25, dto.Correct);
+        Assert.Equal(1, dto.Wrong);
+        Assert.Equal(25 * GamePoints.ParollaCorrect, dto.Points);
+        Assert.Equal(27, await context.GameResults.CountAsync());
+        Assert.Equal(25, await context.GameResults.CountAsync(r => r.Success));
+
+        // Kalan yanlıştan vazgeç: Failed olur, ek başarısızlık kaydı yazılmaz; oyun biter, cevaplar açılır.
+        dto = await service.ActAsync(userId, ParollaAction.Pass, null, default);
+        Assert.Equal("Finished", dto.Status);
+        Assert.Equal(1, dto.Failed);
+        Assert.Equal(27, await context.GameResults.CountAsync());
+        Assert.All(dto.Letters, l => Assert.NotNull(l.Answer));
+    }
+
+    [Fact]
+    public async Task Wrong_letters_stay_wrong_and_are_revealed_when_time_runs_out()
+    {
+        await using var context = CreateContext();
+        await SeedWords(context);
+        var clock = Clock();
+        var service = new ParollaService(context, clock);
+        var userId = Guid.NewGuid();
+        await service.StartAsync(userId, default);
+        await service.ActAsync(userId, ParollaAction.Guess, "nope", default); // A yanlış
+
+        clock.Now = clock.Now.AddSeconds(ParollaRules.TimeLimitSeconds + 1);
+        var dto = await service.GetAsync(userId, default);
+
+        Assert.Equal("Finished", dto.Status);
+        Assert.Equal(1, dto.Wrong);
+        Assert.Equal(25, dto.Failed);
+        Assert.NotNull(dto.Letters.Single(l => l.Letter == "A").Answer);
+        Assert.Equal(26, await context.GameResults.CountAsync()); // A'nın ilk yanlışı tekrar sayılmaz
     }
 
     [Fact]
