@@ -147,7 +147,7 @@ The 480p QC change, dark theme, volume/replay UI, Wiktionary importer and pronun
 
 ### Yeni yapılacaklar (2026-12-12, kullanıcı listesi)
 1. [x] **Parolla (A–Z kelime oyunu):** Her harf için o harfle başlayan bir kelimenin açıklaması gösterilir, oyuncu kelimeyi tahmin eder. Bilirse harf yeşil, pass derse turuncu; tüm harfler bitince pass'lenenler sona tekrar gösterilir. Süre (sayaç) eklenecek. Oyun sonunda istatistikler görünecek.
-2. [ ] **5 harfli kelime oyunu (Wordle benzeri):** Gizli 5 harfli kelime (örn. "Spend"). Oyuncu doğrudan tahmin eder; harf kelimede var ama yeri yanlışsa turuncu, doğru yerdeyse yeşil. Kelime listesi 5 harfli İngilizce kelimelerden.
+2. [x] **5 harfli kelime oyunu (Wordle benzeri):** Gizli 5 harfli kelime (örn. "Spend"). Oyuncu doğrudan tahmin eder; harf kelimede var ama yeri yanlışsa turuncu, doğru yerdeyse yeşil. Kelime listesi 5 harfli İngilizce kelimelerden.
 3. [ ] **Google ile giriş:** Frontend'de "Google ile devam et" (Google Identity Services) → `POST /api/Auth/google` (id_token doğrulama, `Google.Apis.Auth`) → mevcut JWT üretilir. `User.GoogleSubject` eklenecek (migration yerelde). Doğrulanmış e-posta ile mevcut hesaba bağlanır; admin girişi Google'a açılmaz. Gerekli: Google Cloud'da OAuth Client ID (Web).
 4. [ ] **Kelime Tekarı yerinin değişmesi:** Kayıtlı kelimelerle antrenman (Kelime Tekarı) mevcut yerinden kaldırılıp "Kayıtlı kelimeler" sayfasında bir yere taşınacak.
 5. [x] **Kelime Avı:** Rastgele kelimeler gelir, kullanıcı "biliyorum / bilmiyorum" işaretler. Kelimelerde **Türkçe anlam** da gösterilmeli (açıklama İngilizce olsa bile, yeni başlayan kullanıcı için).
