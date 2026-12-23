@@ -77,27 +77,26 @@ export default function WordleGame({ initial }: { initial: WordleState }) {
   return <div className="wordle">
     <div className="wordle-board" aria-label="Wordle tahtası">
       {rows.map((row, r) => <div key={r} className={`wordle-row${row[0].active && shake ? " is-shake" : ""}`}>
-        {row.map((cell, c) => <span key={c} className={`wordle-cell${cell.mark ? ` is-${cell.mark}` : ""}${cell.letter && !cell.mark ? " is-filled" : ""}`}>{cell.letter}</span>)}
+        {row.map((cell, c) => <span key={c} className={`wordle-cell${cell.mark ? ` is-${cell.mark}` : ""}${cell.letter && !cell.mark ? " is-filled" : ""}`}>{cell.letter.toUpperCase()}</span>)}
       </div>)}
     </div>
     <p className="wordle-message" role="status" aria-live="polite">{error}</p>
 
     {playing && <form className="wordle-form" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
-      <input ref={inputRef} className="wordle-input" value={typed} maxLength={length} autoFocus autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
-        placeholder="5 harf yaz, Enter’a bas" aria-label="Tahminin"
+      <input ref={inputRef} className="wordle-input" value={typed.toUpperCase()} maxLength={length} autoFocus autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
+        placeholder="Tahminini yaz" aria-label="Tahminin"
         onChange={(event) => { setWord(event.target.value.toLowerCase().replace(/[^a-z]/g, "").slice(0, length)); setError(""); }}/>
     </form>}
 
     {playing && <div className="wordle-keyboard" aria-label="Klavye">
       {ROWS.map((row, index) => <div key={row} className="wordle-keys">
-        {[...row].map((letter) => <button key={letter} type="button" className={`wordle-key${keyMarks[letter] ? ` is-${keyMarks[letter]}` : ""}`} onClick={() => press(letter)}>{letter}</button>)}
-        {index === 2 && <button type="button" className="wordle-key is-wide" onClick={() => press("backspace")} aria-label="Sil">⌫</button>}
+        {[...row].map((letter) => <button key={letter} type="button" className={`wordle-key${keyMarks[letter] ? ` is-${keyMarks[letter]}` : ""}`} onClick={() => press(letter)}>{letter.toUpperCase()}</button>)}
       </div>)}
     </div>}
 
     {!playing && <div className="wordle-result">
       <h2>{state.status === "Won" ? `Bildin! +${state.points} puan` : "Bu sefer olmadı"}</h2>
-      <p className="wordle-answer">Kelime: <b>{state.answer}</b>
+      <p className="wordle-answer">Kelime: <b>{state.answer?.toUpperCase()}</b>
         {state.word && <SaveWordButton wordId={state.word.wordId} initialSaved={state.word.isSaved} compact iconOnly/>}
       </p>
       {state.word?.definition && <p>{state.word.definition}</p>}
