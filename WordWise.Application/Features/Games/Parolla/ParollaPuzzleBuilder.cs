@@ -19,17 +19,26 @@ namespace WordWise.Application.Features.Games.Parolla
 
         /// <summary>
         /// Kolaydan zora aday havuzları; bir harf için ilk uygun kelimeyi veren havuz kazanır.
-        /// 1) Seviyesi A1–B1 olan kısa kelimeler. 2) Bir klipte geçen (gerçek konuşma dilinden) kısa kelimeler.
-        /// 3–4) Eski geniş aralıklar (seviye bilgisi/klip yoksa ya da o harfte kolay kelime çıkmazsa).
-        /// 1 ve 2'de açıklama da kısa olmalı: uzun, ansiklopedik açıklamalar soruyu zorlaştırıyordu.
+        /// 1) En sık kullanılan ilk 3000 kelime. 2) İlk 10 bin kelime. 3) Seviyesi A1–B1 olanlar. 4) Bir klipte geçenler.
+        /// 5–6) Eski geniş aralıklar (hiçbiri çıkmazsa). CEFR verisi neredeyse boş olduğu için asıl ölçüt kelime sıklığıdır
+        /// (CommonWords). Kolay havuzlarda kelime kısa (3–8 harf) ve açıklama da kısa olmalı: uzun, ansiklopedik açıklamalar
+        /// soruyu zorlaştırıyordu.
         /// </summary>
-        private static readonly (int Min, int Max, Func<IQueryable<Word>, IQueryable<Word>> Filter)[] Tiers =
+        private static readonly (int Min, int Max, Func<IQueryable<Word>, char, IQueryable<Word>> Filter)[] Tiers =
         {
-            (3, 8, q => q.Where(w => w.CefrLevel != null && w.CefrLevel <= CefrLevel.B1 && w.Definition.Length <= EasyDefinitionMax)),
-            (3, 8, q => q.Where(w => w.Videos.Any() && w.Definition.Length <= EasyDefinitionMax)),
-            (3, 10, q => q),
-            (2, 14, q => q),
+            (3, 8, (q, c) => FilterCommon(q, c, 3000)),
+            (3, 8, (q, c) => FilterCommon(q, c, 10000)),
+            (3, 8, (q, c) => q.Where(w => w.CefrLevel != null && w.CefrLevel <= CefrLevel.B1 && w.Definition.Length <= EasyDefinitionMax)),
+            (3, 8, (q, c) => q.Where(w => w.Videos.Any() && w.Definition.Length <= EasyDefinitionMax)),
+            (3, 10, (q, c) => q),
+            (2, 14, (q, c) => q),
         };
+
+        private static IQueryable<Word> FilterCommon(IQueryable<Word> query, char letter, int maxRank)
+        {
+            var common = CommonWords.StartingWith(letter, maxRank);
+            return query.Where(w => common.Contains(w.Text) && w.Definition.Length <= EasyDefinitionMax);
+        }
 
         // Wiktionary'de sık geçen, soru olmaya uygun olmayan "çekim / türev" açıklamaları.
         private static readonly string[] BadDefinitionStarts =
@@ -73,7 +82,7 @@ namespace WordWise.Application.Features.Games.Parolla
                 foreach (var (minLength, maxLength, filter) in Tiers)
                 {
                     IQueryable<Word> pool = filter(context.Words
-                        .Where(w => w.IsPublished && !w.IsDeleted && w.Definition != "" && w.Text.Length >= minLength && w.Text.Length <= maxLength && w.Text.StartsWith(lower)));
+                        .Where(w => w.IsPublished && !w.IsDeleted && w.Definition != "" && w.Text.Length >= minLength && w.Text.Length <= maxLength && w.Text.StartsWith(lower)), ch);
 
                     var total = await pool.CountAsync(cancellationToken);
                     if (total == 0) continue;

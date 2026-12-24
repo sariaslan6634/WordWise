@@ -246,6 +246,25 @@ public class GamesTests
     }
 
     [Fact]
+    public async Task Puzzle_prefers_frequent_everyday_words_over_rare_ones()
+    {
+        await using var context = CreateContext();
+        await SeedWords(context);
+        // "window" ilk 3000 sık kelimede; "wickerwork" listede yok. Rare, Id sırasında daha önce eklense de seçilmemeli.
+        context.Words.Add(new Word { Text = "wickers", Definition = "thin flexible twigs woven into baskets and chairs", IsPublished = true });
+        context.Words.Add(new Word { Text = "window", Definition = "an opening in a wall that lets in light and air", IsPublished = true });
+        await context.SaveChangesAsync();
+
+        foreach (var day in new[] { "2026-12-10", "2026-12-11", "2026-12-12", "2027-01-01" })
+        {
+            var letters = await ParollaPuzzleBuilder.BuildAsync(context, day, default);
+            Assert.Equal("window", letters.Single(l => l.Letter == "W").Answer);
+        }
+        Assert.Contains("window", CommonWords.StartingWith('w', 3000));
+        Assert.DoesNotContain("the", CommonWords.StartingWith('t', 10000)); // işlev sözcükleri atlanır
+    }
+
+    [Fact]
     public async Task Puzzle_skips_inflections_and_definitions_that_give_the_answer_away()
     {
         Assert.False(ParollaPuzzleBuilder.IsGoodDefinition("cats", "plural of cat"));
