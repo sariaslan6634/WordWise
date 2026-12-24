@@ -231,6 +231,21 @@ public class GamesTests
     }
 
     [Fact]
+    public async Task Puzzle_prefers_easy_level_words_and_falls_back_when_a_letter_has_none()
+    {
+        await using var context = CreateContext();
+        await SeedWords(context); // seviyesiz, "brrtle" gibi kelimeler: her harf için geri dönüş havuzu
+        context.Words.Add(new Word { Text = "bat", Definition = "a small flying night animal that eats insects", IsPublished = true, CefrLevel = CefrLevel.A1 });
+        context.Words.Add(new Word { Text = "bonanza", Definition = "a sudden large amount of something good", IsPublished = true, CefrLevel = CefrLevel.C2 });
+        await context.SaveChangesAsync();
+
+        var letters = await ParollaPuzzleBuilder.BuildAsync(context, "2026-12-10", default);
+
+        Assert.Equal("bat", letters.Single(l => l.Letter == "B").Answer); // A1 olan seçilir, C2 ve seviyesizler değil
+        Assert.Equal(26, letters.Count);                                   // kolay kelimesi olmayan harfler geri dönüş havuzundan dolar
+    }
+
+    [Fact]
     public async Task Puzzle_skips_inflections_and_definitions_that_give_the_answer_away()
     {
         Assert.False(ParollaPuzzleBuilder.IsGoodDefinition("cats", "plural of cat"));

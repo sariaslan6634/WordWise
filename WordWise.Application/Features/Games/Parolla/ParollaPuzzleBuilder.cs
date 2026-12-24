@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.EntityFrameworkCore;
 using WordWise.Application.Common.Interfaces;
 using WordWise.Domain.Entities;
+using WordWise.Domain.Enums;
 
 namespace WordWise.Application.Features.Games.Parolla
 {
@@ -13,7 +14,22 @@ namespace WordWise.Application.Features.Games.Parolla
     {
         private const string Alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
         private const int CandidatesPerLetter = 12;
-        private static readonly (int Min, int Max)[] LengthRanges = { (3, 10), (2, 14) };
+
+        private const int EasyDefinitionMax = 150;
+
+        /// <summary>
+        /// Kolaydan zora aday havuzları; bir harf için ilk uygun kelimeyi veren havuz kazanır.
+        /// 1) Seviyesi A1–B1 olan kısa kelimeler. 2) Bir klipte geçen (gerçek konuşma dilinden) kısa kelimeler.
+        /// 3–4) Eski geniş aralıklar (seviye bilgisi/klip yoksa ya da o harfte kolay kelime çıkmazsa).
+        /// 1 ve 2'de açıklama da kısa olmalı: uzun, ansiklopedik açıklamalar soruyu zorlaştırıyordu.
+        /// </summary>
+        private static readonly (int Min, int Max, Func<IQueryable<Word>, IQueryable<Word>> Filter)[] Tiers =
+        {
+            (3, 8, q => q.Where(w => w.CefrLevel != null && w.CefrLevel <= CefrLevel.B1 && w.Definition.Length <= EasyDefinitionMax)),
+            (3, 8, q => q.Where(w => w.Videos.Any() && w.Definition.Length <= EasyDefinitionMax)),
+            (3, 10, q => q),
+            (2, 14, q => q),
+        };
 
         // Wiktionary'de sık geçen, soru olmaya uygun olmayan "çekim / türev" açıklamaları.
         private static readonly string[] BadDefinitionStarts =
@@ -54,10 +70,10 @@ namespace WordWise.Application.Features.Games.Parolla
                 Candidate? picked = null;
 
                 // Önce kısa, tanıdık kelimeler (car, big…); o harfte yoksa (q, x, z…) aralık genişler.
-                foreach (var (minLength, maxLength) in LengthRanges)
+                foreach (var (minLength, maxLength, filter) in Tiers)
                 {
-                    IQueryable<Word> pool = context.Words
-                        .Where(w => w.IsPublished && !w.IsDeleted && w.Definition != "" && w.Text.Length >= minLength && w.Text.Length <= maxLength && w.Text.StartsWith(lower));
+                    IQueryable<Word> pool = filter(context.Words
+                        .Where(w => w.IsPublished && !w.IsDeleted && w.Definition != "" && w.Text.Length >= minLength && w.Text.Length <= maxLength && w.Text.StartsWith(lower)));
 
                     var total = await pool.CountAsync(cancellationToken);
                     if (total == 0) continue;
